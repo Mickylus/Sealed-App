@@ -8,8 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../data/nfc_reader.dart';
+import '../family/family_data.dart';
 import '../l10n.dart';
-import '../models/profile.dart';
 import '../platform/platform.dart';
 import '../state/app_scope.dart';
 import '../state/app_state.dart';
@@ -17,6 +17,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import 'container_detail_screen.dart';
 import 'create_article_screen.dart';
+import 'family_screen.dart';
 import 'new_container_screen.dart';
 
 /// Valore restituito dallo scanner per "Aggiungi senza codice".
@@ -40,22 +41,17 @@ Future<void> scanAndRoute(BuildContext context, {bool replace = false}) async {
 
   if (code == _withoutCode) return open(CreateArticleScreen(container: state.manualDraft()));
 
-  final invite = FamilyInvite.tryParse(code);
-  if (invite != null) {
-    final joined = await confirm(
-      context,
-      title: tr('Join "${invite.familyName}"?', 'Entrare in "${invite.familyName}"?'),
-      message: tr(
-        'The group name and its members will be saved on this device.',
-        'Il nome del gruppo e i suoi membri verranno salvati su questo dispositivo.',
-      ),
-      action: tr('Join', 'Entra'),
-    );
-    if (!joined) return;
-    await state.joinFamily(invite);
-    messenger.showSnackBar(SnackBar(content: Text(tr('You are now in "${invite.familyName}".', 'Ora fai parte di "${invite.familyName}".'))));
+  if (FamilyInvite.isOutdated(code)) {
+    messenger.showSnackBar(SnackBar(
+      content: Text(tr(
+        'This invitation comes from an older version. Ask for a new one.',
+        'Questo invito viene da una versione precedente. Chiedine uno nuovo.',
+      )),
+    ));
     return;
   }
+  final invite = FamilyInvite.tryParse(code);
+  if (invite != null) return joinFamily(context, invite);
 
   final outcome = await state.handleScan(code);
   final entry = state.byId(outcome?.containerId);

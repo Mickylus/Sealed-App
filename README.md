@@ -1,7 +1,8 @@
 # Sealed
 
 Keep track of your vacuum-sealed containers: scan the QR code on the lid or bag, pick the food and
-see what expires first. Works offline, in English and Italian. No account: your data stays on your device.
+see what expires first. Works offline, in English and Italian. No account: your data stays on your device,
+unless you choose to share your containers with your family.
 
 **Open the app: <https://mickylus.github.io/Sealed-App/>**
 
@@ -19,6 +20,13 @@ Enter your data in the app opened from the icon: iPhone keeps it separate from t
 Export your data regularly (**Profile → Export data**): deleting the icon deletes the data.
 
 To move from Android, export there and import the same file here. It works both ways, photos included.
+
+## Family
+
+**Profile → Family** creates a group. Whoever scans its QR code sees and edits the same containers, usually within
+10 seconds while the app is open. Shared data is encrypted on the device (AES-256-GCM) with a key found only in the
+invitation, then stored in a Firebase Realtime Database. Every device keeps a full copy and works offline; if two
+people change the same container, the latest change wins.
 
 ## What differs on the web
 
@@ -44,6 +52,10 @@ flutter test --platform chrome test/web                  # browser storage (Linu
 dart run tool/build_web.dart --base-href /Sealed-App/    # complete web app in build/web
 ```
 
+If you publish your own copy, use your own Firebase Realtime Database with
+[these rules](firebase/database.rules.json): set its address in `lib/family/family_remote.dart`, or pass
+`--dart-define=FAMILY_DB=https://….firebasedatabase.app`. An empty address turns family sharing off.
+
 Use the build script instead of plain `flutter build web`: it also generates the service worker, with
 the list and hash of every file to keep offline. Each push to `main` runs the tests and publishes the
 app with GitHub Actions ([pages.yml](.github/workflows/pages.yml)). In the repository settings,
@@ -53,6 +65,8 @@ app with GitHub Actions ([pages.yml](.github/workflows/pages.yml)). In the repos
 | --- | --- |
 | `lib/models`, `lib/logic` | foods, containers, profile, expiry dates |
 | `lib/data` | catalogues, storage (file or IndexedDB), backup, reminders, NFC |
+| `lib/family` | encrypted family sharing |
+| `firebase` | security rules of the shared database |
 | `lib/platform` | what differs between phone and browser |
 | `lib/state` | `AppState` and `AppScope` |
 | `lib/screens`, `lib/widgets` | user interface |

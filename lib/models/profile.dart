@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import '../l10n.dart';
 
 /// Profilo e preferenze locali: non esiste un account su un server.
@@ -22,7 +20,8 @@ class Profile {
   final String? photoPath;
   final String familyName;
 
-  /// Altri membri del gruppo Famiglia, oltre a chi usa il telefono.
+  /// Nomi scritti a mano nelle versioni senza inventario condiviso: restano
+  /// solo per non cambiare il formato dei backup.
   final List<String> members;
   final bool notifications;
   final int notifyDaysBefore;
@@ -83,34 +82,6 @@ class Profile {
         metric: json['metric'] as bool? ?? true,
         language: AppLanguage.fromId(json['language']),
       );
-}
-
-/// Invito al gruppo Famiglia contenuto nel QR: nome del gruppo e membri.
-class FamilyInvite {
-  const FamilyInvite(this.familyName, this.members);
-
-  static const _prefix = 'sealed-family:';
-
-  final String familyName;
-  final List<String> members;
-
-  String encode() => '$_prefix${base64Url.encode(utf8.encode(jsonEncode({'n': familyName, 'm': members})))}';
-
-  /// `null` se il testo non è un invito valido.
-  static FamilyInvite? tryParse(String raw) {
-    final text = raw.trim();
-    if (!text.startsWith(_prefix)) return null;
-    try {
-      final json = jsonDecode(utf8.decode(base64Url.decode(text.substring(_prefix.length))));
-      if (json is! Map<String, dynamic> || json['n'] is! String) return null;
-      return FamilyInvite(
-        json['n'] as String,
-        (json['m'] as List<dynamic>? ?? const []).whereType<String>().toList(),
-      );
-    } on FormatException {
-      return null;
-    }
-  }
 }
 
 /// Articolo usato di recente, riproposto in "Crea articolo".

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../family/family_data.dart';
 import '../models/container_entry.dart';
 import '../models/food.dart';
 import '../models/profile.dart';
@@ -12,6 +13,7 @@ class AppData {
     Map<String, FoodOverride>? overrides,
     List<RecentArticle>? recents,
     this.profile = const Profile(),
+    this.family,
     this.nextId = 1,
   })  : containers = containers ?? [],
         overrides = overrides ?? {},
@@ -21,6 +23,7 @@ class AppData {
   final Map<String, FoodOverride> overrides;
   final List<RecentArticle> recents;
   Profile profile;
+  FamilyData? family;
   int nextId;
 
   Map<String, dynamic> toJson() => {
@@ -30,6 +33,7 @@ class AppData {
         'foodOverrides': overrides.map((id, o) => MapEntry(id, o.toJson())),
         'recents': recents.map((r) => r.toJson()).toList(),
         'profile': profile.toJson(),
+        if (family != null) 'family': family!.toJson(),
       };
 
   factory AppData.fromJson(Map<String, dynamic> json) {
@@ -49,6 +53,7 @@ class AppData {
       overrides: overrides,
       recents: (json['recents'] as List<dynamic>? ?? const []).map(RecentArticle.tryParse).nonNulls.toList(),
       profile: Profile.fromJson(json['profile'] as Map<String, dynamic>? ?? const {}),
+      family: FamilyData.tryParse(json['family']),
       nextId: nextId > maxId ? nextId : maxId + 1,
     );
   }

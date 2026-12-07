@@ -7,6 +7,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'data/food_catalog.dart';
 import 'data/reminders.dart';
 import 'l10n.dart';
+import 'family/family_remote.dart';
 import 'platform/platform.dart';
 import 'screens/home_screen.dart';
 import 'state/app_scope.dart';
@@ -19,9 +20,14 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(const ['Jost'], await rootBundle.loadString('assets/fonts/OFL.txt'));
   });
   await initializeDateFormatting();
-  final state = AppState(catalog: await FoodCatalog.load(), storage: createStorage());
+  final state = AppState(
+    catalog: await FoodCatalog.load(),
+    storage: createStorage(),
+    remote: familyDatabaseUrl.isEmpty ? null : FirebaseRemote(familyDatabaseUrl),
+  );
   await state.load();
   runApp(SealedApp(state: state));
+  state.familySync.start();
   await startWebApp();
   await ReminderScheduler(state).start();
 }

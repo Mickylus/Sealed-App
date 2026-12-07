@@ -1,0 +1,26 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "groups": {
+      "$group": {
+        ".read": "$group.length === 43",
+        "meta": {
+          ".write": "$group.length === 43 && newData.exists() && (!data.exists() || data.child('s').val() === 'open')",
+          ".validate": "newData.hasChild('s')",
+          "s": { ".validate": "newData.val() === 'open' || newData.val() === 'closed'" },
+          "r": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "$other": { ".validate": false }
+        },
+        "items": {
+          ".write": "root.child('groups').child($group).child('meta/s').val() === 'open'",
+          "$item": { ".validate": "$item.length === 22 && newData.isString() && newData.val().length <= 20000" }
+        },
+        "photos": {
+          ".write": "root.child('groups').child($group).child('meta/s').val() === 'open'",
+          "$photo": { ".validate": "$photo.length === 22 && newData.isString() && newData.val().length <= 4000000" }
+        }
+      }
+    }
+  }
+}

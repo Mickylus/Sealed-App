@@ -93,10 +93,19 @@ List<(String, String)> _guide() => [
               ),
       ),
       (
+        tr('Share with your family', 'Condividi con la famiglia'),
+        tr(
+          'From Profile → Family create a group and let the others scan its code: everyone sees and updates '
+              'the same containers.',
+          'Da Profilo → Famiglia crea un gruppo e fai scansionare il codice agli altri: tutti vedono e '
+              'aggiornano gli stessi contenitori.',
+        ),
+      ),
+      (
         tr('Keep a copy', 'Conserva una copia'),
         tr(
-          'Your data is only on this device: export it every now and then.',
-          'I dati sono solo su questo dispositivo: esportali ogni tanto.',
+          'Export your data every now and then, so you can restore it if you lose the device.',
+          'Esporta i dati ogni tanto, così puoi recuperarli se perdi il dispositivo.',
         ),
       ),
       if (kIsWeb)
@@ -115,16 +124,31 @@ List<(String, String)> _privacy() => [
       (
         tr('Where your data is', 'Dove sono i dati'),
         tr(
-          'Profile, containers and photos are stored on this device. There is no server and no account.',
-          'Profilo, contenitori e foto sono salvati su questo dispositivo. Non ci sono server né registrazioni.',
+          'Profile, containers and photos are stored on this device. There is no account. '
+              'Unless you join a family, they are not sent to any server.',
+          'Profilo, contenitori e foto sono salvati su questo dispositivo. Non ci sono registrazioni. '
+              'Se non entri in una famiglia non vengono inviati a nessun server.',
+        ),
+      ),
+      (
+        tr('In a family', 'In famiglia'),
+        tr(
+          'Containers, their photos, custom storage times and your profile name are also kept on Google Firebase, '
+              'encrypted on your device with a key found only in the invitation. Google cannot read them, but it sees '
+              'technical data such as IP address, times and sizes. Email and profile photo are not shared. '
+              'When the last member leaves, the online data is deleted.',
+          'Contenitori, foto dei contenitori, durate personalizzate e nome del profilo sono conservati anche su '
+              'Google Firebase, cifrati sul tuo dispositivo con una chiave presente solo nell\'invito. Google non può '
+              'leggerli, ma vede dati tecnici come indirizzo IP, orari e dimensioni. Email e foto del profilo non '
+              'vengono condivise. Quando esce l\'ultimo membro i dati online vengono cancellati.',
         ),
       ),
       (
         tr('What leaves the device', 'Cosa esce dal dispositivo'),
         tr(
-          'Only what you share: an item, a family invitation or the exported file, which also contains photos, '
+          'What you share with the family and what you send: an item, an invitation or the exported file, which also contains photos, '
               'name and email. Your device may include the app data in its own backup.',
-          'Solo ciò che condividi tu: un articolo, un invito alla famiglia o il file esportato, che contiene anche '
+          'Ciò che condividi con la famiglia e ciò che invii tu: un articolo, un invito o il file esportato, che contiene anche '
               'foto, nome ed email. Il dispositivo può includere i dati dell\'app nel proprio backup.',
         ),
       ),

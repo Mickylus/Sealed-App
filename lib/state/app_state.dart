@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -5,6 +6,9 @@ import 'package:flutter/foundation.dart';
 import '../data/app_storage.dart';
 import '../data/container_catalog.dart';
 import '../data/food_catalog.dart';
+import '../family/family_data.dart';
+import '../family/family_remote.dart';
+import '../family/family_sync.dart';
 import '../l10n.dart';
 import '../logic/dates.dart';
 import '../logic/expiry.dart';
@@ -43,10 +47,14 @@ class InventoryStats {
 }
 
 class AppState extends ChangeNotifier {
-  AppState({required this.catalog, required AppStorage storage}) : _storage = storage; // ignore: prefer_initializing_formals
+  AppState({required this.catalog, required AppStorage storage, FamilyRemote? remote})
+      : _storage = storage, // ignore: prefer_initializing_formals
+        _remote = remote; // ignore: prefer_initializing_formals
 
   final FoodCatalog catalog;
   final AppStorage _storage;
+  final FamilyRemote? _remote;
+  late final familySync = FamilySync(this, _remote);
   AppData _data = AppData();
   bool _loaded = false;
   Object? _loadError;
@@ -59,6 +67,7 @@ class AppState extends ChangeNotifier {
   List<ContainerEntry> get containers => List.unmodifiable(_data.containers);
   List<RecentArticle> get recents => List.unmodifiable(_data.recents);
   Profile get profile => _data.profile;
+  FamilyData? get family => _data.family;
 
   Future<void> load() async {
     try {
@@ -76,11 +85,18 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<Uint8List?> readPhoto(String path) => _storage.readPhoto(path);
+  Future<Uint8List?> readPhoto(String path) async =>
+      path.startsWith(_remotePhoto) ? null : await _storage.readPhoto(path);
+
+  Future<void> _deletePhoto(String path) async {
+    if (!path.startsWith(_remotePhoto)) await _storage.deletePhoto(path);
+  }
 
   Future<void> _persist() async {
+    _noteShared();
     refresh();
     await _storage.save(_data);
+    familySync.localChange();
   }
 
   // ---- Query -------------------------------------------------------------
@@ -215,7 +231,7 @@ class AppState extends ChangeNotifier {
       ..insert(0, RecentArticle(name: name, foodId: entry.foodId, storageId: entry.storage.id));
     if (_data.recents.length > 20) _data.recents.removeRange(20, _data.recents.length);
     await _persist();
-    if (previousPhoto != null && previousPhoto != entry.photoPath) await _storage.deletePhoto(previousPhoto);
+    if (previousPhoto != null && previousPhoto != entry.photoPath) await _deletePhoto(previousPhoto);
   }
 
   Future<void> updateProfile(Profile Function(Profile current) change, {List<int>? newPhoto}) async {
@@ -224,17 +240,13 @@ class AppState extends ChangeNotifier {
     if (newPhoto != null) next = next.copyWith(photoPath: await _storage.storePhoto(newPhoto));
     _data.profile = next;
     await _persist();
-    if (previousPhoto != null && previousPhoto != next.photoPath) await _storage.deletePhoto(previousPhoto);
+    if (previousPhoto != null && previousPhoto != next.photoPath) await _deletePhoto(previousPhoto);
   }
 
-  /// Entra nel gruppo dell'invito, unendo i membri senza doppioni.
-  Future<void> joinFamily(FamilyInvite invite) => updateProfile((p) => p.copyWith(
-        familyName: invite.familyName,
-        members: {...p.members, ...invite.members}.where((m) => m.isNotEmpty && m != p.name).toList(),
-      ));
-
   /// Cancella profilo, contenitori, foto e personalizzazioni dal dispositivo.
+  /// Prima esce dalla famiglia, così gli altri non perdono nulla.
   Future<void> deleteEverything() async {
+    await familySync.leave();
     final photos = [
       ..._data.containers.map((c) => c.photoPath),
       ..._data.overrides.values.map((o) => o.photoPath),
@@ -243,7 +255,7 @@ class AppState extends ChangeNotifier {
     _data = AppData(profile: Profile(language: _data.profile.language));
     await _persist();
     for (final path in photos) {
-      await _storage.deletePhoto(path);
+      await _deletePhoto(path);
     }
   }
 
@@ -281,13 +293,13 @@ class AppState extends ChangeNotifier {
     final previous = byId(id)?.photoPath;
     final path = await _storage.storePhoto(bytes, extension: extension);
     await update(id, (c) => c.copyWith(photoPath: path));
-    if (previous != null) await _storage.deletePhoto(previous);
+    if (previous != null) await _deletePhoto(previous);
   }
 
   Future<void> removePhoto(int id) async {
     final previous = byId(id)?.photoPath;
     await update(id, (c) => c.copyWith(clearPhoto: true));
-    if (previous != null) await _storage.deletePhoto(previous);
+    if (previous != null) await _deletePhoto(previous);
   }
 
   Future<void> deleteContainer(int id) async {
@@ -295,7 +307,7 @@ class AppState extends ChangeNotifier {
     if (entry == null) return;
     _data.containers.removeWhere((c) => c.id == id);
     await _persist();
-    if (entry.photoPath != null) await _storage.deletePhoto(entry.photoPath!);
+    if (entry.photoPath != null) await _deletePhoto(entry.photoPath!);
   }
 
   Future<void> clearAll() async {
@@ -303,7 +315,7 @@ class AppState extends ChangeNotifier {
     _data.containers.clear();
     await _persist();
     for (final p in photos) {
-      await _storage.deletePhoto(p);
+      await _deletePhoto(p);
     }
   }
 
@@ -328,7 +340,206 @@ class AppState extends ChangeNotifier {
     }
     await _persist();
     final oldPhoto = previous?.photoPath;
-    if (oldPhoto != null && oldPhoto != next.photoPath) await _storage.deletePhoto(oldPhoto);
+    if (oldPhoto != null && oldPhoto != next.photoPath) await _deletePhoto(oldPhoto);
+  }
+
+  // ---- Famiglia ----------------------------------------------------------
+
+  /// Foto della famiglia non ancora scaricata: il resto è il suo identificativo.
+  static const _remotePhoto = 'family:';
+
+  Iterable<String> get _photoPaths => [
+        ..._data.containers.map((c) => c.photoPath),
+        ..._data.overrides.values.map((o) => o.photoPath),
+      ].nonNulls;
+
+  void _changePhotos(String? Function(String path) change) {
+    for (final c in [..._data.containers]) {
+      final path = c.photoPath;
+      if (path == null || change(path) == path) continue;
+      _replace(c.copyWith(photoPath: change(path), clearPhoto: change(path) == null));
+    }
+    _data.overrides.updateAll((_, o) {
+      final path = o.photoPath;
+      return path == null || change(path) == path ? o : FoodOverride.fromJson({...o.toJson(), 'photoPath': change(path)});
+    });
+  }
+
+  /// Dati visibili a tutta la famiglia, ciascuno con una chiave uguale per tutti.
+  Map<String, String> _sharedContents(FamilyData family) {
+    String encode(Map<String, dynamic> json) {
+      final path = json.remove('photoPath') as String?;
+      if (path != null) {
+        json['photo'] = path.startsWith(_remotePhoto)
+            ? path.substring(_remotePhoto.length)
+            : family.photoIds[path] ??= randomId();
+      }
+      return jsonEncode(json);
+    }
+
+    return {
+      'i:name': encode({'name': family.name}),
+      if (family.previous != null) 'i:previous': encode({'id': family.previous}),
+      for (final MapEntry(:key, :value) in family.members.entries) 'm:$key': encode({'name': value}),
+      for (final c in _data.containers) 'c:${c.key}': encode(c.toJson()..remove('id')),
+      for (final MapEntry(:key, :value) in _data.overrides.entries) 'o:$key': encode(value.toJson()),
+    };
+  }
+
+  /// Annota cosa è cambiato rispetto all'ultima versione condivisa, e quando.
+  void _noteShared() {
+    final family = _data.family;
+    if (family == null) return;
+    if (!family.leaving) family.members[family.memberId] = _data.profile.name;
+    final local = {for (final MapEntry(:key, :value) in family.photoIds.entries) value: key};
+    _changePhotos((path) => path.startsWith(_remotePhoto) ? local[path.substring(_remotePhoto.length)] ?? path : path);
+
+    final contents = _sharedContents(family);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    void change(String key, String? content) {
+      final last = family.records[key]?.modified ?? 0;
+      family.records[key] =
+          SharedRecord(content: content, modified: now > last ? now : last + 1, by: family.memberId);
+    }
+
+    contents.forEach((key, content) {
+      if (family.records[key]?.content != content) change(key, content);
+    });
+    for (final key in [...family.records.keys]) {
+      final known = const ['i:', 'm:', 'c:', 'o:'].any(key.startsWith);
+      if (known && !contents.containsKey(key) && family.records[key]!.content != null) change(key, null);
+    }
+  }
+
+  Future<void> commitFamily() => _persist();
+
+  /// Entra in [next], o esce se è `null`. Per le chiavi in [yieldTo] vale la
+  /// versione già presente nel gruppo.
+  Future<void> setFamily(FamilyData? next, {Set<String> yieldTo = const {}}) async {
+    if (next == null) _changePhotos((path) => path.startsWith(_remotePhoto) ? null : path);
+    _data.family = next;
+    if (next != null) {
+      _noteShared();
+      for (final key in yieldTo) {
+        final record = next.records[key];
+        if (record != null) next.records[key] = SharedRecord(content: record.content, modified: 0, by: '');
+      }
+    }
+    await _persist();
+  }
+
+  Future<void> renameFamily(String name) async {
+    _data.family?.name = name;
+    await _persist();
+  }
+
+  /// Unisce i dati ricevuti e restituisce le chiavi da inviare. Non attende
+  /// nulla: nel mezzo l'utente non può modificare i dati.
+  List<String> mergeFamily(
+    FamilyData family,
+    Map<String, ({String key, String? content, int modified, String by})> received,
+  ) {
+    if (!identical(family, _data.family)) return [];
+    _noteShared();
+    final photosBefore = _photoPaths.toSet();
+    final applied = <String>[];
+    final upload = <String>[];
+    for (final remote in received.values) {
+      final photo = FamilySync.photoOf(remote.content);
+      if (photo != null) family.uploaded.add(photo);
+      final record = family.records[remote.key];
+      final order = record == null
+          ? 1
+          : SharedRecord.compare(remote.modified, remote.by, record.modified, record.by);
+      if (order == 0) {
+        record!.synced = true;
+      } else if (order < 0) {
+        record!.synced = false;
+        upload.add(remote.key);
+      } else if (_applyShared(family, remote.key, remote.content)) {
+        family.records[remote.key] =
+            SharedRecord(content: remote.content, modified: remote.modified, by: remote.by, synced: true);
+        applied.add(remote.key);
+      }
+    }
+    for (final MapEntry(:key, value: record) in family.records.entries) {
+      if (received.containsKey(key)) continue;
+      // Un'eliminazione di un dato mai pubblicato non interessa a nessuno.
+      record.synced = record.content == null;
+      if (record.content != null) upload.add(key);
+    }
+    // Una versione diversa dell'app può scrivere gli stessi dati in altro modo:
+    // si confronta con la propria scrittura, per non rimandarli indietro.
+    final contents = _sharedContents(family);
+    for (final key in applied) {
+      if (contents[key] case final content?) family.records[key]!.content = content;
+    }
+    _unusedPhotos.addAll(photosBefore.difference(_photoPaths.toSet()));
+    unawaited(_deleteUnusedPhotos());
+    return upload;
+  }
+
+  final _unusedPhotos = <String>{};
+
+  Future<void> _deleteUnusedPhotos() async {
+    final paths = [..._unusedPhotos];
+    _unusedPhotos.clear();
+    for (final path in paths) {
+      _data.family?.photoIds.remove(path);
+      await _deletePhoto(path);
+    }
+  }
+
+  /// `false` se il contenuto non è comprensibile: resta com'è.
+  bool _applyShared(FamilyData family, String key, String? content) {
+    final id = key.length > 2 ? key.substring(2) : '';
+    final kind = key.substring(0, key.length - id.length);
+    try {
+      final json = content == null ? null : jsonDecode(content) as Map<String, dynamic>;
+      final photo = json?.remove('photo');
+      if (photo is String) {
+        json!['photoPath'] =
+            family.photoIds.entries.where((e) => e.value == photo).firstOrNull?.key ?? '$_remotePhoto$photo';
+      }
+      switch (kind) {
+        case 'i:':
+          if (id == 'name' && json != null) family.name = json['name'] as String;
+          if (id == 'previous' && json != null) family.previous = json['id'] as String;
+        case 'm:':
+          json == null ? family.members.remove(id) : family.members[id] = json['name'] as String;
+        case 'c:':
+          final existing = byKey(id);
+          if (json == null) {
+            _data.containers.removeWhere((c) => c.key == id);
+          } else {
+            final entry = ContainerEntry.fromJson({...json, 'id': existing?.id ?? _data.nextId});
+            if (entry.key != id) return false;
+            if (existing == null) {
+              _data.nextId++;
+              _data.containers.add(entry);
+            } else {
+              _replace(entry);
+            }
+          }
+        case 'o:':
+          json == null ? _data.overrides.remove(id) : _data.overrides[id] = FoodOverride.fromJson(json);
+      }
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
+  /// Foto della famiglia ancora da scaricare.
+  Set<String> missingPhotos() => {
+        for (final path in _photoPaths)
+          if (path.startsWith(_remotePhoto)) path.substring(_remotePhoto.length),
+      };
+
+  Future<void> storeFamilyPhoto(String id, List<int> bytes) async {
+    final path = await _storage.storePhoto(bytes);
+    _data.family?.photoIds[path] = id;
+    await _persist();
   }
 
   // ---- Backup ------------------------------------------------------------

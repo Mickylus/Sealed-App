@@ -13,7 +13,10 @@ Future<void> main(List<String> args) async {
 
   final build = await Process.start(
     'flutter',
-    ['build', 'web', '--release', '--no-web-resources-cdn', '--base-href', baseHref],
+    [
+      'build', 'web', '--release', '--no-web-resources-cdn', '--base-href', baseHref, //
+      ...args.where((arg) => arg.startsWith('--dart-define=')),
+    ],
     mode: ProcessStartMode.inheritStdio,
     runInShell: true,
   );

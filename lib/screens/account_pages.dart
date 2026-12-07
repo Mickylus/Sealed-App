@@ -15,7 +15,7 @@ import 'container_detail_screen.dart';
 import 'scanner_screen.dart';
 
 /// Da tenere allineata a `version` in pubspec.yaml (lo verifica un test).
-const appVersion = '0.3.0 (3)';
+const appVersion = '0.4.0 (4)';
 
 /// Nome, email e foto, salvati solo sul dispositivo.
 class AboutYouScreen extends StatefulWidget {
@@ -40,10 +40,7 @@ class _AboutYouScreenState extends State<AboutYouScreen> {
 
   Future<void> _pickPhoto() async {
     final current = AppScope.read(context).profile.photoPath;
-    final choice = await showPhotoMenu(
-      context,
-      canRemove: _newPhoto != null || (current != null && !_removePhoto),
-    );
+    final choice = await showPhotoMenu(context, canRemove: _newPhoto != null || (current != null && !_removePhoto));
     if (choice == null || !mounted) return;
     final bytes = choice == PhotoChoice.remove ? null : await pickPhoto(context, choice);
     if (!mounted || (choice != PhotoChoice.remove && bytes == null)) return;
@@ -80,7 +77,9 @@ class _AboutYouScreenState extends State<AboutYouScreen> {
                   : Avatar(photoPath: photo, name: _name.text, size: 112),
             ),
           ),
-          Center(child: TextButton(onPressed: _pickPhoto, child: Text(tr('Change photo', 'Cambia foto')))),
+          Center(
+            child: TextButton(onPressed: _pickPhoto, child: Text(tr('Change photo', 'Cambia foto'))),
+          ),
           const SizedBox(height: 16),
           TextField(
             controller: _name,
@@ -135,8 +134,9 @@ class RegisteredContainersScreen extends StatelessWidget {
                 return MenuRow(
                   label: '${entry.containerLabel}\n${entry.isInUse ? state.nameOf(entry) : tr('Free', 'Libero')}',
                   onTap: entry.isInUse
-                      ? () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => ContainerDetailScreen(entry: entry)))
+                      ? () =>
+                            Navigator.of(context)
+                                .push(MaterialPageRoute(builder: (_) => ContainerDetailScreen(entry: entry)))
                       : null,
                   trailing: IconButton(
                     tooltip: tr('Delete container', 'Elimina contenitore'),
@@ -177,14 +177,16 @@ class NotificationsScreen extends StatelessWidget {
     Future<void> toggle(bool value) async {
       final messenger = ScaffoldMessenger.of(context);
       if (value && !await ReminderScheduler.requestPermission()) {
-        messenger.showSnackBar(SnackBar(
-          content: Text(
-            tr(
-              'Notifications are blocked: allow them in the phone settings and try again.',
-              'Notifiche non consentite: attivale nelle impostazioni del telefono e riprova.',
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              tr(
+                'Notifications are blocked: allow them in the phone settings and try again.',
+                'Notifiche non consentite: attivale nelle impostazioni del telefono e riprova.',
+              ),
             ),
           ),
-        ));
+        );
         return;
       }
       await state.updateProfile((p) => p.copyWith(notifications: value));
@@ -194,35 +196,38 @@ class NotificationsScreen extends StatelessWidget {
       appBar: sealedAppBar(title: tr('Notifications', 'Notifiche')),
       body: ListView(
         children: [
-          MenuGroup(title: tr('Expiry dates', 'Scadenze'), children: [
-            MenuRow(
-              label: tr('Remind me before food expires', 'Avvisami prima della scadenza'),
-              onTap: () => toggle(!profile.notifications),
-              trailing: Switch(value: profile.notifications, onChanged: toggle),
-            ),
-            if (profile.notifications) ...[
+          MenuGroup(
+            title: tr('Expiry dates', 'Scadenze'),
+            children: [
               MenuRow(
-                label: tr('How early', 'Anticipo'),
-                value: dayCount(profile.notifyDaysBefore),
-                onTap: () async {
-                  final days = await _choose(context, tr('How early', 'Anticipo'), {
-                    for (final d in const [1, 2, 3, 5, 7]) d: '${dayCount(d)} ${tr('before', 'prima')}',
-                  });
-                  if (days != null) await state.updateProfile((p) => p.copyWith(notifyDaysBefore: days));
-                },
+                label: tr('Remind me before food expires', 'Avvisami prima della scadenza'),
+                onTap: () => toggle(!profile.notifications),
+                trailing: Switch(value: profile.notifications, onChanged: toggle),
               ),
-              MenuRow(
-                label: tr('Time', 'Orario'),
-                value: '${profile.notifyHour}:00',
-                onTap: () async {
-                  final hour = await _choose(context, tr('Time', 'Orario'), {
-                    for (final h in const [7, 8, 9, 12, 17, 18, 19, 20]) h: '$h:00',
-                  });
-                  if (hour != null) await state.updateProfile((p) => p.copyWith(notifyHour: hour));
-                },
-              ),
+              if (profile.notifications) ...[
+                MenuRow(
+                  label: tr('How early', 'Anticipo'),
+                  value: dayCount(profile.notifyDaysBefore),
+                  onTap: () async {
+                    final days = await _choose(context, tr('How early', 'Anticipo'), {
+                      for (final d in const [1, 2, 3, 5, 7]) d: '${dayCount(d)} ${tr('before', 'prima')}',
+                    });
+                    if (days != null) await state.updateProfile((p) => p.copyWith(notifyDaysBefore: days));
+                  },
+                ),
+                MenuRow(
+                  label: tr('Time', 'Orario'),
+                  value: '${profile.notifyHour}:00',
+                  onTap: () async {
+                    final hour = await _choose(context, tr('Time', 'Orario'), {
+                      for (final h in const [7, 8, 9, 12, 17, 18, 19, 20]) h: '$h:00',
+                    });
+                    if (hour != null) await state.updateProfile((p) => p.copyWith(notifyHour: hour));
+                  },
+                ),
+              ],
             ],
-          ]),
+          ),
           Padding(
             padding: const EdgeInsets.all(24),
             child: Text(
@@ -242,23 +247,23 @@ class NotificationsScreen extends StatelessWidget {
 }
 
 Future<T?> _choose<T>(BuildContext context, String title, Map<T, String> options) => showModalBottomSheet<T>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (context) => SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: SectionLabel(title)),
-            for (final MapEntry(:key, :value) in options.entries)
-              MenuRow(label: value, trailing: const SizedBox.shrink(), onTap: () => Navigator.pop(context, key)),
-          ],
-        ),
-      ),
-    );
+  context: context,
+  showDragHandle: true,
+  isScrollControlled: true,
+  useSafeArea: true,
+  builder: (context) => SingleChildScrollView(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: SectionLabel(title)),
+        for (final MapEntry(:key, :value) in options.entries)
+          MenuRow(label: value, trailing: const SizedBox.shrink(), onTap: () => Navigator.pop(context, key)),
+      ],
+    ),
+  ),
+);
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -275,70 +280,83 @@ class SettingsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
-          MenuGroup(title: tr('Display', 'Schermo'), children: [
-            MenuRow(
-              icon: Icons.language,
-              label: tr('Language', 'Lingua'),
-              value: profile.language.label,
-              onTap: () async {
-                final language = await _choose(context, tr('Language', 'Lingua'), {
-                  for (final language in AppLanguage.values) language: language.label,
-                });
-                if (language != null) await state.updateProfile((p) => p.copyWith(language: language));
-              },
-            ),
-            MenuRow(
-              icon: Icons.thermostat,
-              label: tr('Units', 'Unità'),
-              value: profile.metric ? metric : imperial,
-              onTap: () async {
-                final choice = await _choose(context, tr('Units', 'Unità'), {true: metric, false: imperial});
-                if (choice != null) await state.updateProfile((p) => p.copyWith(metric: choice));
-              },
-            ),
-          ]),
+          MenuGroup(
+            title: tr('Display', 'Schermo'),
+            children: [
+              MenuRow(
+                icon: Icons.language,
+                label: tr('Language', 'Lingua'),
+                value: profile.language.label,
+                onTap: () async {
+                  final language = await _choose(context, tr('Language', 'Lingua'), {
+                    for (final language in AppLanguage.values) language: language.label,
+                  });
+                  if (language != null) await state.updateProfile((p) => p.copyWith(language: language));
+                },
+              ),
+              MenuRow(
+                icon: Icons.thermostat,
+                label: tr('Units', 'Unità'),
+                value: profile.metric ? metric : imperial,
+                onTap: () async {
+                  final choice = await _choose(context, tr('Units', 'Unità'), {true: metric, false: imperial});
+                  if (choice != null) await state.updateProfile((p) => p.copyWith(metric: choice));
+                },
+              ),
+            ],
+          ),
           if (kIsWeb) const _WebStatus(),
-          MenuGroup(title: tr('Delete', 'Cancellazione'), children: [
-            MenuRow(
-              icon: Icons.remove_shopping_cart_outlined,
-              label: tr('Empty the inventory', 'Svuota l\'inventario'),
-              onTap: () async {
-                final confirmed = await confirm(
-                  context,
-                  title: tr('Empty the inventory?', 'Svuotare l\'inventario?'),
-                  message: tr(
-                    'All containers and their photos will be deleted from this device. '
-                        'Export your data first if you want to keep it.',
-                    'Tutti i contenitori e le loro foto verranno eliminati da questo dispositivo. '
-                        'Esporta prima i dati se vuoi conservarli.',
-                  ),
-                  action: tr('Empty', 'Svuota'),
-                );
-                if (confirmed) await state.clearAll();
-              },
-            ),
-            MenuRow(
-              icon: Icons.delete_forever_outlined,
-              label: tr('Delete everything', 'Elimina tutto'),
-              onTap: () async {
-                final navigator = Navigator.of(context);
-                final confirmed = await confirm(
-                  context,
-                  title: tr('Delete all data?', 'Eliminare tutti i dati?'),
-                  message: tr(
-                    'Profile, family, containers, photos and custom foods will be deleted from this device. '
-                        'This cannot be undone.',
-                    'Profilo, famiglia, contenitori, foto e personalizzazioni verranno cancellati da questo '
-                        'dispositivo. L\'operazione non si può annullare.',
-                  ),
-                  action: tr('Delete', 'Elimina'),
-                );
-                if (!confirmed) return;
-                await state.deleteEverything();
-                navigator.popUntil((route) => route.isFirst);
-              },
-            ),
-          ]),
+          MenuGroup(
+            title: tr('Delete', 'Cancellazione'),
+            children: [
+              MenuRow(
+                icon: Icons.remove_shopping_cart_outlined,
+                label: tr('Empty the inventory', 'Svuota l\'inventario'),
+                onTap: () async {
+                  final confirmed = await confirm(
+                    context,
+                    title: tr('Empty the inventory?', 'Svuotare l\'inventario?'),
+                    message: state.family != null && !state.family!.closed
+                        ? tr(
+                            'All containers and their photos will be deleted for the whole family, on every device.',
+                            'Tutti i contenitori e le loro foto verranno eliminati per tutta la famiglia, su ogni '
+                                'dispositivo.',
+                          )
+                        : tr(
+                            'All containers and their photos will be deleted from this device. '
+                                'Export your data first if you want to keep it.',
+                            'Tutti i contenitori e le loro foto verranno eliminati da questo dispositivo. '
+                                'Esporta prima i dati se vuoi conservarli.',
+                          ),
+                    action: tr('Empty', 'Svuota'),
+                  );
+                  if (confirmed) await state.clearAll();
+                },
+              ),
+              MenuRow(
+                icon: Icons.delete_forever_outlined,
+                label: tr('Delete everything', 'Elimina tutto'),
+                onTap: () async {
+                  final navigator = Navigator.of(context);
+                  final confirmed = await confirm(
+                    context,
+                    title: tr('Delete all data?', 'Eliminare tutti i dati?'),
+                    message: tr(
+                      'Profile, containers, photos and custom foods will be deleted from this device, and you will '
+                          'leave the family. The others keep their containers. This cannot be undone.',
+                      'Profilo, contenitori, foto e personalizzazioni verranno cancellati da questo dispositivo e '
+                          'uscirai dalla famiglia. Gli altri conservano i loro contenitori. L\'operazione non si può '
+                          'annullare.',
+                    ),
+                    action: tr('Delete', 'Elimina'),
+                  );
+                  if (!confirmed) return;
+                  await state.deleteEverything();
+                  navigator.popUntil((route) => route.isFirst);
+                },
+              ),
+            ],
+          ),
           const Padding(
             padding: EdgeInsets.all(24),
             child: Text(
@@ -359,36 +377,39 @@ class _WebStatus extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
-        valueListenable: webAppStatus,
-        builder: (context, status, _) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    valueListenable: webAppStatus,
+    builder: (context, status, _) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MenuGroup(
+          title: tr('On this device', 'Su questo dispositivo'),
           children: [
-            MenuGroup(title: tr('On this device', 'Su questo dispositivo'), children: [
-              MenuRow(
-                icon: Icons.cloud_off_outlined,
-                label: tr('Works offline', 'Funziona senza rete'),
-                value: status.offlineReady ? tr('Ready', 'Sì') : tr('Not yet', 'Non ancora'),
-              ),
-              MenuRow(
-                icon: Icons.shield_outlined,
-                label: tr('Data protected', 'Dati protetti'),
-                value: status.persistent ? tr('Yes', 'Sì') : 'No',
-              ),
-            ]),
-            if (!status.persistent)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
-                child: Text(
-                  tr(
-                    'The browser may delete the data if it runs out of space or the app stays unused. '
-                        'Add Sealed to the Home Screen and export your data regularly.',
-                    'Il browser può cancellare i dati se manca spazio o se non usi l\'app per molto tempo. '
-                        'Aggiungi Sealed alla schermata Home ed esporta i dati ogni tanto.',
-                  ),
-                  style: const TextStyle(color: SealedColors.muted, fontSize: 14),
-                ),
-              ),
+            MenuRow(
+              icon: Icons.cloud_off_outlined,
+              label: tr('Works offline', 'Funziona senza rete'),
+              value: status.offlineReady ? tr('Ready', 'Sì') : tr('Not yet', 'Non ancora'),
+            ),
+            MenuRow(
+              icon: Icons.shield_outlined,
+              label: tr('Data protected', 'Dati protetti'),
+              value: status.persistent ? tr('Yes', 'Sì') : 'No',
+            ),
           ],
         ),
-      );
+        if (!status.persistent)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
+            child: Text(
+              tr(
+                'The browser may delete the data if it runs out of space or the app stays unused. '
+                    'Add Sealed to the Home Screen and export your data regularly.',
+                'Il browser può cancellare i dati se manca spazio o se non usi l\'app per molto tempo. '
+                    'Aggiungi Sealed alla schermata Home ed esporta i dati ogni tanto.',
+              ),
+              style: const TextStyle(color: SealedColors.muted, fontSize: 14),
+            ),
+          ),
+      ],
+    ),
+  );
 }

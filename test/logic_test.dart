@@ -284,16 +284,6 @@ void main() {
       expect(state.containers.single.photoPath, isNull);
     });
 
-    test('invito famiglia: codifica, lettura e unione dei membri', () async {
-      await state.updateProfile((p) => p.copyWith(name: 'Anna', members: ['Luca']));
-      final invite = FamilyInvite.tryParse(const FamilyInvite('La banda è qui', ['Marco', 'Anna', 'Luca']).encode())!;
-      await state.joinFamily(invite);
-      expect(state.profile.familyName, 'La banda è qui');
-      expect(state.profile.members, ['Luca', 'Marco']);
-      expect(FamilyInvite.tryParse('31ZD'), isNull);
-      expect(FamilyInvite.tryParse('sealed-family:%%%'), isNull);
-    });
-
     test('il backup ripristina il profilo solo su un\'app nuova', () async {
       await state.updateProfile((p) => p.copyWith(name: 'Anna', familyName: 'Rossi'));
       final json = await state.exportBackup();
