@@ -1,0 +1,45 @@
+name: sottovuoto
+description: "Sealed: inventario dei contenitori sottovuoto con scansione QR e scadenze."
+publish_to: 'none'
+version: 0.3.0+3
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  file_picker: ^13.4.1
+  flutter:
+    sdk: flutter
+  flutter_local_notifications: 19.5.0
+  flutter_localizations:
+    sdk: flutter
+  image_picker: ^1.2.4
+  intl: ^0.20.3
+  mobile_scanner: ^7.5.0
+  path_provider: ^2.1.6
+  qr: ^4.0.1
+  share_plus: ^13.3.1
+  timezone: ^0.10.1
+  web: ^1.1.1
+
+dev_dependencies:
+  crypto: ^3.0.6
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/food.seed.json
+    - assets/fonts/OFL.txt
+  fonts:
+    - family: Jost
+      fonts:
+        - asset: assets/fonts/Jost-400-Book.ttf
+        - asset: assets/fonts/Jost-500-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Jost-600-Semi.ttf
+          weight: 600
+        - asset: assets/fonts/Jost-700-Bold.ttf
+          weight: 700

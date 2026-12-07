@@ -1,0 +1,1033 @@
+{
+  "schemaVersion": 1,
+  "seedVersion": "2026-10-11.1",
+  "language": "it",
+  "units": "giorni di calendario",
+  "conventions": {
+    "null": "null = non adatto a quella conservazione (richiede giorni manuali)",
+    "fridge": "frigorifero a <=4 °C",
+    "freezer": "congelatore a -18 °C: per il freezer i giorni indicano la QUALITÀ, non la sicurezza",
+    "normalDays": "conservazione senza sottovuoto",
+    "vacuumDays": "conservazione sottovuoto, stima prudente (sempre >= normalDays)"
+  },
+  "disclaimer": "Le durate sono indicative e servono da promemoria, non garantiscono la sicurezza degli alimenti: in caso di dubbio su odore, aspetto o consistenza, non consumare.",
+  "disclaimerEn": "Storage times are indicative reminders and do not guarantee food safety: if you have any doubt about smell, look or texture, do not eat it.",
+  "foods": [
+    {
+      "id": "manzo-vitello-bistecca-spezzatino",
+      "name": "Bistecche e spezzatino di manzo/vitello",
+      "category": "Carne e Salumi (In Frigorifero)",
+      "state": "raw",
+      "aliases": [
+        "bistecca",
+        "spezzatino",
+        "manzo",
+        "vitello"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 6,
+          "vacuumDays": 15
+        },
+        "freezer": {
+          "normalDays": 180,
+          "vacuumDays": 270
+        }
+      },
+      "vacuumNote": null,
+      "notes": null,
+      "source": "user-list",
+      "verified": true,
+      "origin": "user",
+      "userModified": true,
+      "en": {
+        "name": "Beef or veal steaks and stew meat",
+        "category": "Meat and cured meats",
+        "aliases": [
+          "steak",
+          "stew",
+          "beef",
+          "veal"
+        ],
+        "notes": null,
+        "vacuumNote": null
+      }
+    },
+    {
+      "id": "macinato-manzo-maiale",
+      "name": "Macinato di manzo o maiale",
+      "category": "Carne e Salumi (In Frigorifero)",
+      "state": "raw",
+      "aliases": [
+        "macinato",
+        "trita",
+        "manzo",
+        "maiale"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 4,
+          "vacuumDays": 8
+        },
+        "freezer": {
+          "normalDays": 90,
+          "vacuumDays": 150
+        }
+      },
+      "vacuumNote": null,
+      "notes": null,
+      "source": "user-list",
+      "verified": true,
+      "origin": "user",
+      "userModified": true,
+      "en": {
+        "name": "Ground beef or pork",
+        "category": "Meat and cured meats",
+        "aliases": [
+          "mince",
+          "minced meat",
+          "ground meat",
+          "beef",
+          "pork"
+        ],
+        "notes": null,
+        "vacuumNote": null
+      }
+    },
+    {
+      "id": "petto-pollo-tacchino",
+      "name": "Petto di pollo o tacchino",
+      "category": "Carne e Salumi (In Frigorifero)",
+      "state": "raw",
+      "aliases": [
+        "pollo",
+        "tacchino",
+        "petto",
+        "fesa"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 5,
+          "vacuumDays": 12
+        },
+        "freezer": {
+          "normalDays": 180,
+          "vacuumDays": 270
+        }
+      },
+      "vacuumNote": null,
+      "notes": null,
+      "source": "user-list",
+      "verified": true,
+      "origin": "user",
+      "userModified": true,
+      "en": {
+        "name": "Chicken or turkey breast",
+        "category": "Meat and cured meats",
+        "aliases": [
+          "chicken",
+          "turkey",
+          "breast"
+        ],
+        "notes": null,
+        "vacuumNote": null
+      }
+    },
+    {
+      "id": "salsicce-hamburger",
+      "name": "Salsicce fresche e hamburger",
+      "category": "Carne e Salumi (In Frigorifero)",
+      "state": "raw",
+      "aliases": [
+        "salsiccia",
+        "hamburger",
+        "salamella"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 4,
+          "vacuumDays": 10
+        },
+        "freezer": {
+          "normalDays": 60,
+          "vacuumDays": 120
+        }
+      },
+      "vacuumNote": null,
+      "notes": null,
+      "source": "user-list",
+      "verified": true,
+      "origin": "user",
+      "userModified": true,
+      "en": {
+        "name": "Fresh sausages and burgers",
+        "category": "Meat and cured meats",
+        "aliases": [
+          "sausage",
+          "hamburger",
+          "burger"
+        ],
+        "notes": null,
+        "vacuumNote": null
+      }
+    },
+    {
+      "id": "salumi-pezzo-intero",
+      "name": "Salumi in pezzo intero (es. prosciutto, salame)",
+      "category": "Carne e Salumi (In Frigorifero)",
+      "state": "other",
+      "aliases": [
+        "prosciutto",
+        "salame",
+        "intero",
+        "pezzo"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 16,
+          "vacuumDays": 63
+        },
+        "freezer": {
+          "normalDays": 60,
+          "vacuumDays": 90
+        }
+      },
+      "vacuumNote": null,
+      "notes": "Conservazione indicata 1-2 mesi.",
+      "source": "user-list",
+      "verified": true,
+      "origin": "user",
+      "userModified": true,
+      "en": {
+        "name": "Whole cured meats (e.g. ham, salami)",
+        "category": "Meat and cured meats",
+        "aliases": [
+          "ham",
+          "salami",
+          "whole"
+        ],
+        "notes": "Suggested storage: 1–2 months.",
+        "vacuumNote": null
+      }
+    },
+    {
+      "id": "salumi-affettati",
+      "name": "Salumi affettati",
+      "category": "Carne e Salumi (In Frigorifero)",
+      "state": "other",
+      "aliases": [
+        "affettati",
+        "prosciutto cotto",
+        "prosciutto crudo"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 6,
+          "vacuumDays": 24
+        },
+        "freezer": {
+          "normalDays": 30,
+          "vacuumDays": 60
+        }
+      },
+      "vacuumNote": null,
+      "notes": "Conservazione indicata 2-3 settimane.",
+      "source": "user-list",
+      "verified": true,
+      "origin": "user",
+      "userModified": true,
+      "en": {
+        "name": "Sliced cured meats",
+        "category": "Meat and cured meats",
+        "aliases": [
+          "cold cuts",
+          "sliced ham",
+          "prosciutto"
+        ],
+        "notes": "Suggested storage: 2–3 weeks.",
+        "vacuumNote": null
+      }
+    },
+    {
+      "id": "filetti-pesce-bianco",
+      "name": "Filetti di pesce bianco (es. merluzzo, orata)",
+      "category": "Pesce e Crostacei (In Frigorifero)",
+      "state": "raw",
+      "aliases": [
+        "merluzzo",
+        "orata",
+        "pesce bianco",
+        "filetto"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 4,
+          "vacuumDays": 8
+        },
+        "freezer": {
+          "normalDays": 120,
+          "vacuumDays": 180
+        }
+      },
+      "vacuumNote": "Il sottovuoto in frigo non ferma i batteri anaerobi.",
+      "notes": null,
+      "source": "user-list",
+      "verified": true,
+      "origin": "user",
+      "userModified": true,
+      "en": {
+        "name": "White fish fillets (e.g. cod, sea bream)",
+        "category": "Fish and shellfish",
+        "aliases": [
+          "cod",
+          "sea bream",
+          "white fish",
+          "fillet"
+        ],
+        "notes": null,
+        "vacuumNote": "Vacuum sealing in the fridge does not stop anaerobic bacteria."
+      }
+    },
+    {
+      "id": "pesce-grasso",
+      "name": "Pesce grasso (es. salmone, tonno)",
+      "category": "Pesce e Crostacei (In Frigorifero)",
+      "state": "raw",
+      "aliases": [
+        "salmone",
+        "tonno",
+        "pesce grasso"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 3,
+          "vacuumDays": 7
+        },
+        "freezer": {
+          "normalDays": 60,
+          "vacuumDays": 120
+        }
+      },
+      "vacuumNote": "Il sottovuoto in frigo non ferma i batteri anaerobi.",
+      "notes": null,
+      "source": "user-list",
+      "verified": true,
+      "origin": "user",
+      "userModified": true,
+      "en": {
+        "name": "Oily fish (e.g. salmon, tuna)",
+        "category": "Fish and shellfish",
+        "aliases": [
+          "salmon",
+          "tuna",
+          "oily fish"
+        ],
+        "notes": null,
+        "vacuumNote": "Vacuum sealing in the fridge does not stop anaerobic bacteria."
+      }
+    },
+    {
+      "id": "crostacei-molluschi-puliti",
+      "name": "Crostacei e molluschi puliti (es. gamberi, calamari)",
+      "category": "Pesce e Crostacei (In Frigorifero)",
+      "state": "raw",
+      "aliases": [
+        "gamberi",
+        "calamari",
+        "crostacei",
+        "molluschi"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 4,
+          "vacuumDays": 7
+        },
+        "freezer": {
+          "normalDays": 90,
+          "vacuumDays": 150
+        }
+      },
+      "vacuumNote": "Il sottovuoto in frigo non ferma i batteri anaerobi.",
+      "notes": null,
+      "source": "user-list",
+      "verified": true,
+      "origin": "user",
+      "userModified": true,
+      "en": {
+        "name": "Cleaned shellfish and squid (e.g. prawns, calamari)",
+        "category": "Fish and shellfish",
+        "aliases": [
+          "prawns",
+          "shrimp",
+          "squid",
+          "calamari",
+          "shellfish"
+        ],
+        "notes": null,
+        "vacuumNote": "Vacuum sealing in the fridge does not stop anaerobic bacteria."
+      }
+    },
+    {
+      "id": "formaggi-pasta-dura",
+      "name": "Formaggi a pasta dura (es. Parmigiano, Pecorino, Grana)",
+      "category": "Formaggi e Latticini (In Frigorifero)",
+      "state": "other",
+      "aliases": [
+        "parmigiano",
+        "pecorino",
+        "grana",
+        "pasta dura"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 23,
+          "vacuumDays": 123
+        },
+        "freezer": {
+          "normalDays": 180,
+          "vacuumDays": 270
+        }
+      },
+      "vacuumNote": null,
+      "notes": "Conservazione indicata 2-4 mesi.",
+      "source": "user-list",
+      "verified": true,
+      "origin": "user",
+      "userModified": true,
+      "en": {
+        "name": "Hard cheese (e.g. Parmesan, Pecorino, Grana)",
+        "category": "Cheese and dairy",
+        "aliases": [
+          "parmesan",
+          "pecorino",
+          "grana",
+          "hard cheese"
+        ],
+        "notes": "Suggested storage: 2–4 months.",
+        "vacuumNote": null
+      }
+    },
+    {
+      "id": "formaggi-pasta-semidura",
+      "name": "Formaggi a pasta semidura (es. Fontina, Emmental, Provola)",
+      "category": "Formaggi e Latticini (In Frigorifero)",
+      "state": "other",
+      "aliases": [
+        "fontina",
+        "emmental",
+        "provola",
+        "pasta semidura"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 16,
+          "vacuumDays": 45
+        },
+        "freezer": {
+          "normalDays": 90,
+          "vacuumDays": 180
+        }
+      },
+      "vacuumNote": null,
+      "notes": "Conservazione indicata 4-6 settimane.",
+      "source": "user-list",
+      "verified": true,
+      "origin": "user",
+      "userModified": true,
+      "en": {
+        "name": "Semi-hard cheese (e.g. Fontina, Emmental, Provola)",
+        "category": "Cheese and dairy",
+        "aliases": [
+          "fontina",
+          "emmental",
+          "provola",
+          "semi-hard cheese"
+        ],
+        "notes": "Suggested storage: 4–6 weeks.",
+        "vacuumNote": null
+      }
+    },
+    {
+      "id": "formaggi-stagionati-fette",
+      "name": "Formaggi stagionati a fette",
+      "category": "Formaggi e Latticini (In Frigorifero)",
+      "state": "other",
+      "aliases": [
+        "fette",
+        "stagionato fette"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 9,
+          "vacuumDays": 31
+        },
+        "freezer": {
+          "normalDays": 60,
+          "vacuumDays": 90
+        }
+      },
+      "vacuumNote": null,
+      "notes": "Conservazione indicata 3-4 settimane.",
+      "source": "user-list",
+      "verified": true,
+      "origin": "user",
+      "userModified": true,
+      "en": {
+        "name": "Sliced aged cheese",
+        "category": "Cheese and dairy",
+        "aliases": [
+          "sliced cheese",
+          "slices"
+        ],
+        "notes": "Suggested storage: 3–4 weeks.",
+        "vacuumNote": null
+      }
+    },
+    {
+      "id": "burro",
+      "name": "Burro",
+      "category": "Formaggi e Latticini (In Frigorifero)",
+      "state": "other",
+      "aliases": [
+        "burro"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 23,
+          "vacuumDays": 45
+        },
+        "freezer": {
+          "normalDays": 180,
+          "vacuumDays": 270
+        }
+      },
+      "vacuumNote": null,
+      "notes": "Conservazione indicata 6 settimane.",
+      "source": "user-list",
+      "verified": true,
+      "origin": "user",
+      "userModified": true,
+      "en": {
+        "name": "Butter",
+        "category": "Cheese and dairy",
+        "aliases": [
+          "butter"
+        ],
+        "notes": "Suggested storage: 6 weeks.",
+        "vacuumNote": null
+      }
+    },
+    {
+      "id": "insalata-foglia-lavata",
+      "name": "Insalata a foglia lavata e ben asciugata",
+      "category": "Verdura e Frutta (In Frigorifero)",
+      "state": "raw",
+      "aliases": [
+        "insalata",
+        "foglia",
+        "lattuga"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 5,
+          "vacuumDays": 17
+        },
+        "freezer": null
+      },
+      "vacuumNote": null,
+      "notes": null,
+      "source": "user-list",
+      "verified": true,
+      "origin": "user",
+      "userModified": true,
+      "en": {
+        "name": "Leafy salad, washed and well dried",
+        "category": "Vegetables and fruit",
+        "aliases": [
+          "salad",
+          "lettuce",
+          "leaves"
+        ],
+        "notes": null,
+        "vacuumNote": null
+      }
+    },
+    {
+      "id": "verdure-dure",
+      "name": "Verdure dure (es. carote, sedano, finocchi)",
+      "category": "Verdura e Frutta (In Frigorifero)",
+      "state": "raw",
+      "aliases": [
+        "carote",
+        "sedano",
+        "finocchi"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 9,
+          "vacuumDays": 24
+        },
+        "freezer": null
+      },
+      "vacuumNote": null,
+      "notes": null,
+      "source": "user-list",
+      "verified": true,
+      "origin": "user",
+      "userModified": true,
+      "en": {
+        "name": "Firm vegetables (e.g. carrots, celery, fennel)",
+        "category": "Vegetables and fruit",
+        "aliases": [
+          "carrots",
+          "celery",
+          "fennel"
+        ],
+        "notes": null,
+        "vacuumNote": null
+      }
+    },
+    {
+      "id": "verdure-pezzi-cotte-sbollentate",
+      "name": "Verdure a pezzi cotte o sbollentate",
+      "category": "Verdura e Frutta (In Frigorifero)",
+      "state": "cooked",
+      "aliases": [
+        "cotte",
+        "sbollentate",
+        "pezzi"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 5,
+          "vacuumDays": 13
+        },
+        "freezer": {
+          "normalDays": 150,
+          "vacuumDays": 240
+        }
+      },
+      "vacuumNote": null,
+      "notes": "Nota: le verdure della famiglia dei cavoli vanno sbollentate prima del sottovuoto.",
+      "source": "user-list",
+      "verified": true,
+      "origin": "user",
+      "userModified": true,
+      "en": {
+        "name": "Chopped vegetables, cooked or blanched",
+        "category": "Vegetables and fruit",
+        "aliases": [
+          "cooked vegetables",
+          "blanched"
+        ],
+        "notes": "Vegetables of the cabbage family must be blanched before vacuum sealing.",
+        "vacuumNote": null
+      }
+    },
+    {
+      "id": "frutta-polpa-soda",
+      "name": "Frutta a polpa soda (es. mele, pere intere o a pezzi)",
+      "category": "Verdura e Frutta (In Frigorifero)",
+      "state": "raw",
+      "aliases": [
+        "mele",
+        "pere",
+        "frutta"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 7,
+          "vacuumDays": 24
+        },
+        "freezer": {
+          "normalDays": 180,
+          "vacuumDays": 270
+        }
+      },
+      "vacuumNote": null,
+      "notes": null,
+      "source": "user-list",
+      "verified": true,
+      "origin": "user",
+      "userModified": true,
+      "en": {
+        "name": "Firm fruit (e.g. apples, pears, whole or cut)",
+        "category": "Vegetables and fruit",
+        "aliases": [
+          "apples",
+          "pears",
+          "fruit"
+        ],
+        "notes": null,
+        "vacuumNote": null
+      }
+    },
+    {
+      "id": "frutti-bosco-fragole",
+      "name": "Frutti di bosco e fragole (lavati e asciugati)",
+      "category": "Verdura e Frutta (In Frigorifero)",
+      "state": "raw",
+      "aliases": [
+        "mirtilli",
+        "lamponi",
+        "fragole"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 4,
+          "vacuumDays": 11
+        },
+        "freezer": {
+          "normalDays": 270,
+          "vacuumDays": 365
+        }
+      },
+      "vacuumNote": null,
+      "notes": null,
+      "source": "user-list",
+      "verified": true,
+      "origin": "user",
+      "userModified": true,
+      "en": {
+        "name": "Berries and strawberries (washed and dried)",
+        "category": "Vegetables and fruit",
+        "aliases": [
+          "blueberries",
+          "raspberries",
+          "strawberries",
+          "berries"
+        ],
+        "notes": null,
+        "vacuumNote": null
+      }
+    },
+    {
+      "id": "zuppe-vellutate-minestroni",
+      "name": "Zuppe, vellutate e minestroni",
+      "category": "Piatti Cotti, Sughi e Preparazioni (In Frigorifero)",
+      "state": "cooked",
+      "aliases": [
+        "zuppe",
+        "vellutate",
+        "minestroni"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 5,
+          "vacuumDays": 13
+        },
+        "freezer": {
+          "normalDays": 90,
+          "vacuumDays": 150
+        }
+      },
+      "vacuumNote": null,
+      "notes": null,
+      "source": "user-list",
+      "verified": true,
+      "origin": "user",
+      "userModified": true,
+      "en": {
+        "name": "Soups and minestrone",
+        "category": "Cooked dishes and sauces",
+        "aliases": [
+          "soup",
+          "broth",
+          "minestrone"
+        ],
+        "notes": null,
+        "vacuumNote": null
+      }
+    },
+    {
+      "id": "sughi-pomodoro-ragu",
+      "name": "Sughi di pomodoro o ragù",
+      "category": "Piatti Cotti, Sughi e Preparazioni (In Frigorifero)",
+      "state": "cooked",
+      "aliases": [
+        "sughi",
+        "pomodoro",
+        "ragù"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 6,
+          "vacuumDays": 15
+        },
+        "freezer": {
+          "normalDays": 120,
+          "vacuumDays": 180
+        }
+      },
+      "vacuumNote": null,
+      "notes": null,
+      "source": "user-list",
+      "verified": true,
+      "origin": "user",
+      "userModified": true,
+      "en": {
+        "name": "Tomato sauce or ragù",
+        "category": "Cooked dishes and sauces",
+        "aliases": [
+          "sauce",
+          "tomato",
+          "ragu",
+          "bolognese"
+        ],
+        "notes": null,
+        "vacuumNote": null
+      }
+    },
+    {
+      "id": "pasta-riso-conditi-lasagne",
+      "name": "Pasta o riso conditi / Lasagne",
+      "category": "Piatti Cotti, Sughi e Preparazioni (In Frigorifero)",
+      "state": "cooked",
+      "aliases": [
+        "pasta",
+        "riso",
+        "lasagne"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 4,
+          "vacuumDays": 11
+        },
+        "freezer": {
+          "normalDays": 60,
+          "vacuumDays": 120
+        }
+      },
+      "vacuumNote": null,
+      "notes": null,
+      "source": "user-list",
+      "verified": true,
+      "origin": "user",
+      "userModified": true,
+      "en": {
+        "name": "Pasta or rice with sauce / Lasagne",
+        "category": "Cooked dishes and sauces",
+        "aliases": [
+          "pasta",
+          "rice",
+          "lasagne",
+          "lasagna"
+        ],
+        "notes": null,
+        "vacuumNote": null
+      }
+    },
+    {
+      "id": "arrosti-spezzatini-cotti",
+      "name": "Arrosti e spezzatini cotti",
+      "category": "Piatti Cotti, Sughi e Preparazioni (In Frigorifero)",
+      "state": "cooked",
+      "aliases": [
+        "arrosti",
+        "spezzatini",
+        "cotti"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 5,
+          "vacuumDays": 13
+        },
+        "freezer": {
+          "normalDays": 90,
+          "vacuumDays": 150
+        }
+      },
+      "vacuumNote": null,
+      "notes": null,
+      "source": "user-list",
+      "verified": true,
+      "origin": "user",
+      "userModified": true,
+      "en": {
+        "name": "Cooked roasts and stews",
+        "category": "Cooked dishes and sauces",
+        "aliases": [
+          "roast",
+          "stew",
+          "cooked meat"
+        ],
+        "notes": null,
+        "vacuumNote": null
+      }
+    },
+    {
+      "id": "uova",
+      "name": "Uova fresche",
+      "category": "Latticini, Uova e Preparazioni (In Frigorifero)",
+      "state": "raw",
+      "aliases": [
+        "uova",
+        "uovo"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 28,
+          "vacuumDays": null
+        },
+        "freezer": null
+      },
+      "vacuumNote": null,
+      "notes": "Conservare nel guscio e rispettare la data indicata sulla confezione.",
+      "source": "curated",
+      "verified": true,
+      "origin": "sealed",
+      "userModified": false,
+      "en": {
+        "name": "Fresh eggs",
+        "category": "Eggs",
+        "aliases": [
+          "eggs",
+          "egg"
+        ],
+        "notes": "Keep them in the shell and follow the date on the pack.",
+        "vacuumNote": null
+      }
+    },
+    {
+      "id": "riso-bianco-cotto",
+      "name": "Riso bianco cotto",
+      "category": "Piatti Cotti, Sughi e Preparazioni (In Frigorifero)",
+      "state": "cooked",
+      "aliases": [
+        "riso cotto",
+        "riso bianco"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 4,
+          "vacuumDays": 7
+        },
+        "freezer": {
+          "normalDays": 90,
+          "vacuumDays": 150
+        }
+      },
+      "vacuumNote": null,
+      "notes": "Raffreddare rapidamente prima di riporre.",
+      "source": "curated",
+      "verified": true,
+      "origin": "sealed",
+      "userModified": false,
+      "en": {
+        "name": "Cooked white rice",
+        "category": "Cooked dishes and sauces",
+        "aliases": [
+          "cooked rice",
+          "white rice"
+        ],
+        "notes": "Cool it quickly before storing.",
+        "vacuumNote": null
+      }
+    },
+    {
+      "id": "pane-fresco",
+      "name": "Pane fresco",
+      "category": "Panificati (In Frigorifero)",
+      "state": "other",
+      "aliases": [
+        "pane",
+        "panini"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 5,
+          "vacuumDays": 8
+        },
+        "freezer": {
+          "normalDays": 90,
+          "vacuumDays": 180
+        }
+      },
+      "vacuumNote": null,
+      "notes": "Il congelatore preserva meglio consistenza e freschezza.",
+      "source": "curated",
+      "verified": true,
+      "origin": "sealed",
+      "userModified": false,
+      "en": {
+        "name": "Fresh bread",
+        "category": "Bread",
+        "aliases": [
+          "bread",
+          "rolls"
+        ],
+        "notes": "The freezer keeps texture and freshness better.",
+        "vacuumNote": null
+      }
+    },
+    {
+      "id": "pollo-cotto",
+      "name": "Pollo cotto",
+      "category": "Piatti Cotti, Sughi e Preparazioni (In Frigorifero)",
+      "state": "cooked",
+      "aliases": [
+        "pollo cotto",
+        "pollo arrosto"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 4,
+          "vacuumDays": 7
+        },
+        "freezer": {
+          "normalDays": 90,
+          "vacuumDays": 150
+        }
+      },
+      "vacuumNote": null,
+      "notes": "Conservare entro due ore dalla cottura.",
+      "source": "curated",
+      "verified": true,
+      "origin": "sealed",
+      "userModified": false,
+      "en": {
+        "name": "Cooked chicken",
+        "category": "Cooked dishes and sauces",
+        "aliases": [
+          "cooked chicken",
+          "roast chicken"
+        ],
+        "notes": "Store within two hours of cooking.",
+        "vacuumNote": null
+      }
+    },
+    {
+      "id": "pomodori-frutti-freschi",
+      "name": "Pomodori e frutti freschi",
+      "category": "Frutta e Verdura (In Frigorifero)",
+      "state": "raw",
+      "aliases": [
+        "pomodori",
+        "frutta fresca"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 7,
+          "vacuumDays": 10
+        },
+        "freezer": null
+      },
+      "vacuumNote": null,
+      "notes": null,
+      "source": "curated",
+      "verified": true,
+      "origin": "sealed",
+      "userModified": false,
+      "en": {
+        "name": "Tomatoes and fresh fruit",
+        "category": "Vegetables and fruit",
+        "aliases": [
+          "tomatoes",
+          "fresh fruit"
+        ],
+        "notes": null,
+        "vacuumNote": null
+      }
+    }
+  ]
+}
