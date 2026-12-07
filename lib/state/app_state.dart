@@ -47,11 +47,12 @@ class InventoryStats {
 }
 
 class AppState extends ChangeNotifier {
-  AppState({required this.catalog, required AppStorage storage, FamilyRemote? remote})
-      : _storage = storage, // ignore: prefer_initializing_formals
+  AppState({required FoodCatalog catalog, required AppStorage storage, FamilyRemote? remote})
+      : _seed = catalog,
+        _storage = storage, // ignore: prefer_initializing_formals
         _remote = remote; // ignore: prefer_initializing_formals
 
-  final FoodCatalog catalog;
+  final FoodCatalog _seed;
   final AppStorage _storage;
   final FamilyRemote? _remote;
   late final familySync = FamilySync(this, _remote);
@@ -63,6 +64,8 @@ class AppState extends ChangeNotifier {
   String? get loadError => _loadError == null
       ? null
       : tr('Could not read the saved data: $_loadError', 'Impossibile leggere i dati salvati: $_loadError');
+  /// Catalogo dell'app con in fondo gli alimenti aggiunti dall'utente.
+  FoodCatalog get catalog => _data.customFoods.isEmpty ? _seed : _seed.withFoods(_data.customFoods.values);
   Map<String, FoodOverride> get overrides => Map.unmodifiable(_data.overrides);
   List<ContainerEntry> get containers => List.unmodifiable(_data.containers);
   List<RecentArticle> get recents => List.unmodifiable(_data.recents);
@@ -72,6 +75,7 @@ class AppState extends ChangeNotifier {
   Future<void> load() async {
     try {
       _data = await _storage.load();
+      _recoverCustomFoods();
     } catch (error) {
       _loadError = error;
     }
@@ -203,6 +207,38 @@ class AppState extends ChangeNotifier {
     return ScanOutcome(entry.id, needsSize ? ScanNext.configureNew : ScanNext.chooseFood, added: added);
   }
 
+  /// Bozza di un contenitore da registrare, con il codice letto o senza QR.
+  ContainerEntry containerDraft([String? code]) => ContainerEntry(
+        id: 0,
+        code: code?.trim() ?? '$ownCodePrefix${DateTime.now().microsecondsSinceEpoch}',
+        scannedAt: DateTime.now(),
+      );
+
+  /// Registra un contenitore, o ne cambia nome, misura e foto, senza toccare
+  /// il contenuto. Restituisce il suo id.
+  Future<int> saveContainer(
+    ContainerEntry draft, {
+    required String name,
+    String? size,
+    List<int>? newPhoto,
+    bool removePhoto = false,
+  }) async {
+    final photo = newPhoto == null ? null : await _storage.storePhoto(newPhoto);
+    // Si riparte dai dati attuali: la famiglia può averli cambiati nel frattempo.
+    final current = byKey(draft.key);
+    final entry = (current ?? draft.copyWith(id: _data.nextId++)).copyWith(
+      containerName: name.trim(),
+      size: size,
+      containerPhotoPath: photo,
+      clearContainerPhoto: removePhoto && photo == null,
+    );
+    current == null ? _data.containers.add(entry) : _replace(entry);
+    await _persist();
+    final previous = current?.containerPhotoPath;
+    if (previous != null && previous != entry.containerPhotoPath) await _deletePhoto(previous);
+    return entry.id;
+  }
+
   /// Bozza per un articolo senza contenitore: viene registrata solo al salvataggio.
   ContainerEntry manualDraft() => ContainerEntry(
         id: 0,
@@ -247,11 +283,7 @@ class AppState extends ChangeNotifier {
   /// Prima esce dalla famiglia, così gli altri non perdono nulla.
   Future<void> deleteEverything() async {
     await familySync.leave();
-    final photos = [
-      ..._data.containers.map((c) => c.photoPath),
-      ..._data.overrides.values.map((o) => o.photoPath),
-      _data.profile.photoPath,
-    ].nonNulls.toList();
+    final photos = [..._photoPaths, ?_data.profile.photoPath];
     _data = AppData(profile: Profile(language: _data.profile.language));
     await _persist();
     for (final path in photos) {
@@ -271,13 +303,20 @@ class AppState extends ChangeNotifier {
     await _persist();
   }
 
+  bool _keepsIn(Food food, StorageMode storage) => [true, false]
+      .any((vacuum) => shelfDays(food, storage, vacuum: vacuum, override: overrideOf(food.id)) != null);
+
+  /// Il frigorifero, a meno che l'alimento abbia durate solo per il congelatore.
+  StorageMode defaultStorage(Food food) =>
+      !_keepsIn(food, StorageMode.fridge) && _keepsIn(food, StorageMode.freezer)
+          ? StorageMode.freezer
+          : StorageMode.fridge;
+
   Future<void> assignFood(int id, String foodId) => update(id, (c) {
         final food = catalog.byId(foodId);
         // Se l'alimento non è adatto al freezer (o al frigo) passa all'altro stoccaggio.
         var storage = c.storage;
-        if (food != null && food.shelfLife(storage) == null) {
-          storage = food.fridge != null ? StorageMode.fridge : StorageMode.freezer;
-        }
+        if (food != null && !_keepsIn(food, storage)) storage = defaultStorage(food);
         return c.copyWith(
           foodId: foodId,
           storage: storage,
@@ -307,11 +346,13 @@ class AppState extends ChangeNotifier {
     if (entry == null) return;
     _data.containers.removeWhere((c) => c.id == id);
     await _persist();
-    if (entry.photoPath != null) await _deletePhoto(entry.photoPath!);
+    for (final path in entry.photoPaths) {
+      await _deletePhoto(path);
+    }
   }
 
   Future<void> clearAll() async {
-    final photos = _data.containers.map((c) => c.photoPath).whereType<String>().toList();
+    final photos = _data.containers.expand((c) => c.photoPaths).toList();
     _data.containers.clear();
     await _persist();
     for (final p in photos) {
@@ -343,21 +384,43 @@ class AppState extends ChangeNotifier {
     if (oldPhoto != null && oldPhoto != next.photoPath) await _deletePhoto(oldPhoto);
   }
 
+  /// Aggiunge o modifica un alimento dell'utente insieme a durate, icona e foto.
+  Future<void> saveCustomFood(Food food, FoodOverride override, {List<int>? photoBytes}) {
+    _data.customFoods[food.id] = food;
+    return saveOverride(food.id, override, photoBytes: photoBytes);
+  }
+
+  /// Elimina un alimento dell'utente. Gli articoli che lo usano conservano nome
+  /// e scadenza.
+  Future<void> deleteCustomFood(String id) async {
+    for (final c in activeContainers.where((c) => c.foodId == id)) {
+      _replace(c.copyWith(name: nameOf(c), expirationDate: expirationFor(c)));
+    }
+    _data.customFoods.remove(id);
+    await saveOverride(id, const FoodOverride());
+  }
+
   // ---- Famiglia ----------------------------------------------------------
 
   /// Foto della famiglia non ancora scaricata: il resto è il suo identificativo.
   static const _remotePhoto = 'family:';
 
   Iterable<String> get _photoPaths => [
-        ..._data.containers.map((c) => c.photoPath),
-        ..._data.overrides.values.map((o) => o.photoPath),
-      ].nonNulls;
+        ..._data.containers.expand((c) => c.photoPaths),
+        ..._data.overrides.values.map((o) => o.photoPath).nonNulls,
+      ];
 
   void _changePhotos(String? Function(String path) change) {
     for (final c in [..._data.containers]) {
-      final path = c.photoPath;
-      if (path == null || change(path) == path) continue;
-      _replace(c.copyWith(photoPath: change(path), clearPhoto: change(path) == null));
+      if (c.photoPaths.every((path) => change(path) == path)) continue;
+      final photo = c.photoPath == null ? null : change(c.photoPath!);
+      final containerPhoto = c.containerPhotoPath == null ? null : change(c.containerPhotoPath!);
+      _replace(c.copyWith(
+        photoPath: photo,
+        clearPhoto: photo == null,
+        containerPhotoPath: containerPhoto,
+        clearContainerPhoto: containerPhoto == null,
+      ));
     }
     _data.overrides.updateAll((_, o) {
       final path = o.photoPath;
@@ -368,9 +431,10 @@ class AppState extends ChangeNotifier {
   /// Dati visibili a tutta la famiglia, ciascuno con una chiave uguale per tutti.
   Map<String, String> _sharedContents(FamilyData family) {
     String encode(Map<String, dynamic> json) {
-      final path = json.remove('photoPath') as String?;
-      if (path != null) {
-        json['photo'] = path.startsWith(_remotePhoto)
+      for (final MapEntry(key: local, value: shared) in FamilySync.photoFields.entries) {
+        final path = json.remove(local) as String?;
+        if (path == null) continue;
+        json[shared] = path.startsWith(_remotePhoto)
             ? path.substring(_remotePhoto.length)
             : family.photoIds[path] ??= randomId();
       }
@@ -383,6 +447,7 @@ class AppState extends ChangeNotifier {
       for (final MapEntry(:key, :value) in family.members.entries) 'm:$key': encode({'name': value}),
       for (final c in _data.containers) 'c:${c.key}': encode(c.toJson()..remove('id')),
       for (final MapEntry(:key, :value) in _data.overrides.entries) 'o:$key': encode(value.toJson()),
+      for (final MapEntry(:key, :value) in _data.customFoods.entries) 'f:$key': encode(value.toJson()),
     };
   }
 
@@ -406,7 +471,7 @@ class AppState extends ChangeNotifier {
       if (family.records[key]?.content != content) change(key, content);
     });
     for (final key in [...family.records.keys]) {
-      final known = const ['i:', 'm:', 'c:', 'o:'].any(key.startsWith);
+      final known = const ['i:', 'm:', 'c:', 'o:', 'f:'].any(key.startsWith);
       if (known && !contents.containsKey(key) && family.records[key]!.content != null) change(key, null);
     }
   }
@@ -445,8 +510,7 @@ class AppState extends ChangeNotifier {
     final applied = <String>[];
     final upload = <String>[];
     for (final remote in received.values) {
-      final photo = FamilySync.photoOf(remote.content);
-      if (photo != null) family.uploaded.add(photo);
+      family.uploaded.addAll(FamilySync.photosOf(remote.content));
       final record = family.records[remote.key];
       final order = record == null
           ? 1
@@ -496,10 +560,10 @@ class AppState extends ChangeNotifier {
     final kind = key.substring(0, key.length - id.length);
     try {
       final json = content == null ? null : jsonDecode(content) as Map<String, dynamic>;
-      final photo = json?.remove('photo');
-      if (photo is String) {
-        json!['photoPath'] =
-            family.photoIds.entries.where((e) => e.value == photo).firstOrNull?.key ?? '$_remotePhoto$photo';
+      for (final MapEntry(key: local, value: shared) in FamilySync.photoFields.entries) {
+        final photo = json?.remove(shared);
+        if (photo is! String) continue;
+        json![local] = family.photoIds.entries.where((e) => e.value == photo).firstOrNull?.key ?? '$_remotePhoto$photo';
       }
       switch (kind) {
         case 'i:':
@@ -523,10 +587,24 @@ class AppState extends ChangeNotifier {
           }
         case 'o:':
           json == null ? _data.overrides.remove(id) : _data.overrides[id] = FoodOverride.fromJson(json);
+        case 'f:':
+          json == null ? _data.customFoods.remove(id) : _data.customFoods[id] = Food.fromJson(json);
       }
       return true;
     } on Object {
       return false;
+    }
+  }
+
+  /// Le versioni fino alla 0.4 conservano gli alimenti ricevuti dalla famiglia
+  /// senza usarli: dopo l'aggiornamento risulterebbero eliminati.
+  void _recoverCustomFoods() {
+    final family = _data.family;
+    if (family == null) return;
+    for (final MapEntry(:key, value: record) in family.records.entries) {
+      if (key.startsWith('f:') && record.content != null && !_data.customFoods.containsKey(key.substring(2))) {
+        _applyShared(family, key, record.content);
+      }
     }
   }
 
@@ -555,9 +633,11 @@ class AppState extends ChangeNotifier {
 
     final scans = <Map<String, dynamic>>[];
     for (final c in _data.containers) {
-      final json = c.toJson()..remove('photoPath');
-      final photo = await embed(c.photoPath);
-      if (photo != null) json['photo'] = photo;
+      final json = c.toJson();
+      for (final MapEntry(key: local, value: shared) in FamilySync.photoFields.entries) {
+        final photo = await embed(json.remove(local) as String?);
+        if (photo != null) json[shared] = photo;
+      }
       scans.add(json);
     }
     final overrides = <String, dynamic>{};
@@ -579,6 +659,7 @@ class AppState extends ChangeNotifier {
       'exportedAt': DateTime.now().toUtc().toIso8601String(),
       'scans': scans,
       'foodOverrides': overrides,
+      if (_data.customFoods.isNotEmpty) 'customFoods': _data.customFoods.map((id, f) => MapEntry(id, f.toJson())),
       'recents': _data.recents.map((r) => r.toJson()).toList(),
       'profile': profile,
     });
@@ -615,15 +696,24 @@ class AppState extends ChangeNotifier {
     for (final scan in scans) {
       final existing = byKey(containerKey(scan['code'] as String));
       final id = existing?.id ?? _data.nextId++;
-      var entry = ContainerEntry.fromJson({...scan, 'id': id, 'photoPath': null});
-      final photo = await extractPhoto(scan['photo']);
-      if (photo != null) entry = entry.copyWith(photoPath: photo);
+      var entry = ContainerEntry.fromJson({...scan, 'id': id, 'photoPath': null, 'containerPhotoPath': null});
+      entry = entry.copyWith(
+        photoPath: await extractPhoto(scan['photo']),
+        containerPhotoPath: await extractPhoto(scan['containerPhoto']),
+      );
       if (existing != null) {
         _replace(entry);
       } else {
         _data.containers.add(entry);
       }
       imported++;
+    }
+
+    final customFoods = parsed['customFoods'];
+    if (customFoods is Map<String, dynamic>) {
+      for (final MapEntry(:key, :value) in customFoods.entries) {
+        if (value is Map<String, dynamic>) _data.customFoods[key] = Food.fromJson(value);
+      }
     }
 
     final overrides = parsed['foodOverrides'];

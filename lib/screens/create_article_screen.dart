@@ -9,6 +9,7 @@ import '../widgets/common.dart';
 import '../widgets/illustrations.dart';
 import '../widgets/visuals.dart';
 import 'container_detail_screen.dart';
+import 'food_editor_screen.dart';
 
 /// Nuovo articolo: nome libero, articoli recenti e suggerimenti dal catalogo.
 class CreateArticleScreen extends StatefulWidget {
@@ -40,6 +41,15 @@ class _CreateArticleScreenState extends State<CreateArticleScreen> {
         entry: widget.container.copyWith(name: trimmed, foodId: foodId, storage: storage),
       ),
     ));
+  }
+
+  Future<void> _createFood(String name) async {
+    final id = await Navigator.of(context)
+        .push(MaterialPageRoute<String>(builder: (_) => FoodEditorScreen(initialName: name)));
+    if (id == null || !mounted) return;
+    final state = AppScope.read(context);
+    final food = state.catalog.byId(id);
+    if (food != null) _open(food.name, foodId: id, storage: state.defaultStorage(food));
   }
 
   @override
@@ -115,10 +125,19 @@ class _CreateArticleScreenState extends State<CreateArticleScreen> {
                       onTap: () => _open(
                         food.name,
                         foodId: food.id,
-                        storage: food.fridge == null ? StorageMode.freezer : StorageMode.fridge,
+                        storage: state.defaultStorage(food),
                       ),
                     ),
                 ],
+                if (query.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+                    child: OutlinedButton.icon(
+                      onPressed: () => _createFood(query),
+                      icon: const Icon(Icons.add),
+                      label: Text(tr('Add to the catalogue', 'Aggiungi al catalogo')),
+                    ),
+                  ),
               ],
             ),
           ),

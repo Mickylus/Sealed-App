@@ -368,4 +368,44 @@ void main() {
     await expectLater(anna.familySync.create('Rossi'), throwsException);
     expect(anna.family, isNull);
   });
+
+  test('nome e foto dei contenitori e alimenti aggiunti arrivano alla famiglia', () async {
+    await anna.familySync.create('Casa');
+    await marco.familySync.join(inviteOf(anna));
+    final id = await anna.saveContainer(anna.containerDraft('31ZD'), name: 'Blu', newPhoto: [1]);
+    await anna.saveArticle(anna.byId(id)!.copyWith(name: 'Zuppa'), newPhoto: [2]);
+    final food = Food.custom(id: '${customFoodPrefix}1', name: 'Hummus');
+    await anna.saveCustomFood(food, const FoodOverride(fridgeDays: 4));
+    await settle();
+    final entry = marco.byKey('31ZD')!;
+    expect(entry.containerName, 'Blu');
+    expect(await marco.readPhoto(entry.containerPhotoPath!), [1]);
+    expect(await marco.readPhoto(entry.photoPath!), [2]);
+    expect(marco.catalog.byId(food.id)!.name, 'Hummus');
+
+    await marco.deleteCustomFood(food.id);
+    await marco.saveContainer(entry, name: 'Rosso', removePhoto: true);
+    await settle();
+    expect(anna.catalog.byId(food.id), isNull);
+    expect(anna.byKey('31ZD')!.containerName, 'Rosso');
+    expect(anna.byKey('31ZD')!.containerPhotoPath, isNull);
+    expect(await anna.readPhoto(anna.byKey('31ZD')!.photoPath!), [2]);
+  });
+
+  test('aggiornando una versione precedente gli alimenti della famiglia non si perdono', () async {
+    await anna.familySync.create('Casa');
+    await marco.familySync.join(inviteOf(anna));
+    final food = Food.custom(id: '${customFoodPrefix}1', name: 'Hummus');
+    await anna.saveCustomFood(food, const FoodOverride());
+    await settle();
+    // La versione precedente salvava il dato condiviso ma non l'alimento.
+    final data = await marcoStorage.load();
+    data.customFoods.clear();
+    await marcoStorage.save(data);
+    marco = await device('Marco', marcoStorage);
+    await marco.updateProfile((p) => p.copyWith(name: 'Marco R.'));
+    await settle();
+    expect(marco.catalog.byId(food.id)?.name, 'Hummus');
+    expect(anna.catalog.byId(food.id)?.name, 'Hummus');
+  });
 }

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../data/container_catalog.dart';
 import '../data/nfc_reader.dart';
 import '../family/family_data.dart';
 import '../l10n.dart';
@@ -16,6 +17,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'container_detail_screen.dart';
+import 'container_editor_screen.dart';
 import 'create_article_screen.dart';
 import 'family_screen.dart';
 import 'new_container_screen.dart';
@@ -24,8 +26,9 @@ import 'new_container_screen.dart';
 const _withoutCode = 'sealed:without-code';
 
 /// Apre lo scanner e, letto un codice, porta alla schermata giusta.
-/// Con [replace] la nuova schermata prende il posto di quella attuale.
-Future<void> scanAndRoute(BuildContext context, {bool replace = false}) async {
+/// Con [replace] la nuova schermata prende il posto di quella attuale; con
+/// [register] si registra il contenitore senza scegliere un alimento.
+Future<void> scanAndRoute(BuildContext context, {bool replace = false, bool register = false}) async {
   final navigator = Navigator.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final state = AppScope.read(context);
@@ -39,7 +42,11 @@ Future<void> scanAndRoute(BuildContext context, {bool replace = false}) async {
     replace ? navigator.pushReplacement(route) : navigator.push(route);
   }
 
-  if (code == _withoutCode) return open(CreateArticleScreen(container: state.manualDraft()));
+  if (code == _withoutCode) {
+    return open(register
+        ? ContainerEditorScreen(entry: state.containerDraft())
+        : CreateArticleScreen(container: state.manualDraft()));
+  }
 
   if (FamilyInvite.isOutdated(code)) {
     messenger.showSnackBar(SnackBar(
@@ -52,6 +59,10 @@ Future<void> scanAndRoute(BuildContext context, {bool replace = false}) async {
   }
   final invite = FamilyInvite.tryParse(code);
   if (invite != null) return joinFamily(context, invite);
+
+  if (register) {
+    return open(ContainerEditorScreen(entry: state.byKey(containerKey(code)) ?? state.containerDraft(code)));
+  }
 
   final outcome = await state.handleScan(code);
   final entry = state.byId(outcome?.containerId);

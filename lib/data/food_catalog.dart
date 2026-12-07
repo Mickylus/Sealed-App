@@ -15,6 +15,13 @@ class FoodCatalog {
 
   String get disclaimer => tr(disclaimerEn, disclaimerIt);
 
+  FoodCatalog withFoods(Iterable<Food> added) => FoodCatalog(
+        foods: [...foods, ...added],
+        disclaimerIt: disclaimerIt,
+        disclaimerEn: disclaimerEn,
+        seedVersion: seedVersion,
+      );
+
   Food? byId(String? id) {
     if (id == null) return null;
     for (final food in foods) {

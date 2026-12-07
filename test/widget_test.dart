@@ -10,7 +10,10 @@ import 'package:sottovuoto/data/food_catalog.dart';
 import 'package:sottovuoto/l10n.dart';
 import 'package:sottovuoto/main.dart';
 import 'package:sottovuoto/models/profile.dart';
+import 'package:sottovuoto/screens/account_pages.dart';
+import 'package:sottovuoto/screens/container_editor_screen.dart';
 import 'package:sottovuoto/screens/create_article_screen.dart';
+import 'package:sottovuoto/screens/food_catalog_screen.dart';
 import 'package:sottovuoto/state/app_state.dart';
 
 Future<AppState> buildState(AppLanguage language) async {
@@ -200,5 +203,55 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await start(tester, language: AppLanguage.en, prepare: prepare);
     expect(find.text('Use these first'), findsNothing);
+  });
+
+  testWidgets('registra un contenitore senza alimento e poi lo riempie', (tester) async {
+    final state = await start(tester, size: const Size(880, 1540));
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+    navigator.push(MaterialPageRoute<void>(builder: (_) => const RegisteredContainersScreen()));
+    await tester.pumpAndSettle();
+    navigator.push(MaterialPageRoute<void>(builder: (_) => ContainerEditorScreen(entry: state.containerDraft())));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Aggiungi contenitore'));
+    await tester.pumpAndSettle();
+    expect(state.containers, isEmpty);
+    expect(find.text('Dai un nome al contenitore prima di salvare.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Vetro alta');
+    await tester.ensureVisible(find.text('XL'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('XL'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Aggiungi contenitore'));
+    await tester.pumpAndSettle();
+    expect(find.text('XL · Libero'), findsOneWidget);
+
+    await tester.tap(find.text('Vetro alta'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Metti un alimento'), 150, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Metti un alimento'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nuovo articolo'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('aggiunge un alimento al catalogo', (tester) async {
+    final state = await start(tester);
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+    navigator.push(MaterialPageRoute<void>(builder: (_) => const FoodCatalogScreen()));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Hummus');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nuovo alimento'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(1), '4');
+    await tester.enterText(find.byType(TextField).at(2), '8');
+    await tester.tap(find.text('Aggiungi alimento'));
+    await tester.pumpAndSettle();
+    expect(state.catalog.foods.last.name, 'Hummus');
+    expect(find.textContaining('Frigo 4 g · sottovuoto 8 g'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

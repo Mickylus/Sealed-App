@@ -152,15 +152,18 @@ class FamilySync {
       final record = family.records[key];
       if (record == null) continue;
       final (content, modified, by) = (record.content, record.modified, record.by);
-      final photo = photoOf(content);
-      if (photo != null) await _uploadPhoto(family, keys, photo);
+      final photos = photosOf(content);
+      for (final photo in photos) {
+        await _uploadPhoto(family, keys, photo);
+      }
       final name = await keys.remoteName(key);
       final body = jsonEncode({'k': key, 'm': modified, 'b': by, 'c': content});
       values['items/$name'] = await keys.encrypt(utf8.encode(body), name);
       sent[key] = (modified, by);
-      if (photo != null) sentPhotos.add(photo);
-      final oldPhoto = photoOf(received[key]?.content);
-      if (oldPhoto != null && oldPhoto != photo) values['photos/$oldPhoto'] = null;
+      sentPhotos.addAll(photos);
+      for (final old in photosOf(received[key]?.content).difference(photos)) {
+        values['photos/$old'] = null;
+      }
     }
     values.removeWhere((path, value) => value == null && sentPhotos.contains(path.substring('photos/'.length)));
     // `family.rev` resta quella letta prima: il prossimo controllo riscarica e
@@ -174,11 +177,14 @@ class FamilySync {
     await _state.commitFamily();
   }
 
-  /// Identificativo della foto contenuta in un dato condiviso.
-  static String? photoOf(String? content) {
-    if (content == null) return null;
+  /// Campi con una foto: nome nei dati del dispositivo → nome nei dati condivisi.
+  static const photoFields = {'photoPath': 'photo', 'containerPhotoPath': 'containerPhoto'};
+
+  /// Identificativi delle foto contenute in un dato condiviso.
+  static Set<String> photosOf(String? content) {
+    if (content == null) return {};
     final json = jsonDecode(content);
-    return json is Map ? json['photo'] as String? : null;
+    return json is Map ? {for (final field in photoFields.values) ?json[field] as String?} : {};
   }
 
   Future<void> _uploadPhoto(FamilyData family, FamilyKeys keys, String id) async {
@@ -244,7 +250,7 @@ class FamilySync {
         records: {
           if (sameFamily)
             for (final MapEntry(:key, :value) in old.records.entries)
-              if (key.startsWith('c:') || key.startsWith('o:'))
+              if (const ['c:', 'o:', 'f:'].any(key.startsWith))
                 key: SharedRecord(content: value.content, modified: value.modified, by: value.by),
         },
       );
@@ -302,7 +308,7 @@ class FamilySync {
         toClose: [...old.toClose, old.secret],
         records: {
           for (final MapEntry(:key, :value) in old.records.entries)
-            if (key.startsWith('c:') || key.startsWith('o:'))
+            if (const ['c:', 'o:', 'f:'].any(key.startsWith))
               key: SharedRecord(content: value.content, modified: value.modified, by: value.by),
         },
       );

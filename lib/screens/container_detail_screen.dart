@@ -351,7 +351,10 @@ class _ContainerDetailScreenState extends State<ContainerDetailScreen> {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(controlRadius),
-            child: SizedBox.square(dimension: 52, child: ContainerThumbnail(quantity: _draft.quantity)),
+            child: SizedBox.square(
+              dimension: 52,
+              child: ContainerThumbnail(photoPath: _draft.containerPhotoPath, quantity: _draft.quantity),
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(

@@ -1,21 +1,52 @@
 import 'package:flutter/material.dart';
 
 import '../models/food.dart';
+import 'food_icons.dart';
 import 'stored_photo.dart';
 
-/// Emoji predefinita per un alimento (stessa euristica della web app).
+/// Icona predefinita: dal nome dell'alimento, altrimenti dalla categoria.
 String defaultFoodIcon(Food? food) {
-  if (food == null) return '🍽️';
-  bool has(String pattern, String value) => RegExp(pattern, caseSensitive: false).hasMatch(value);
-  final category = food.it.category;
-  if (has('uova|uovo', food.id)) return '🥚';
-  if (has('pane', food.id)) return '🍞';
-  if (has('burro|formaggi', food.id)) return '🧀';
-  if (has('pesce|crostacei', category)) return '🐟';
-  if (has('frutta|verdur|insalata|pomodor', category)) return '🥦';
-  if (has('pasta|riso|zuppe|sughi|cotti', category)) return '🍲';
-  if (has('carne|salumi', category)) return '🥩';
-  return switch (food.state) { 'raw' => '🥩', 'cooked' => '🍲', _ => '🧀' };
+  if (food == null) return 'cloche';
+  const byName = {
+    'uova|uovo|egg': 'egg',
+    'burro|butter': 'butter',
+    'formagg|cheese': 'cheese',
+    'crostace|gamber|shrimp': 'shrimp',
+    'pesce|salmon|fish': 'fish',
+    'pollo|tacchino|chicken|turkey': 'drumstick',
+    'pancetta|bacon': 'bacon',
+    'salum|salam': 'salami',
+    'insalata|salad': 'leaf',
+    'pomodor|tomato': 'tomato',
+    'verdure-dure|carot|carrot': 'carrot',
+    'verdur|broccol': 'broccoli',
+    'frutti-bosco|fragol|strawberr': 'strawberry',
+    'frutta|mela|mele|apple': 'apple',
+    'zupp|minestr|soup': 'pot',
+    'pizza': 'pizza',
+    'pasta|lasagn': 'pasta',
+    r'\briso|\brice': 'rice',
+    r'\bpane\b|\bbread': 'bread',
+    r'\blatte\b|\bmilk': 'milk',
+    'yogurt': 'yogurt',
+    'gelato|ice cream': 'icecream',
+  };
+  const byCategory = {
+    'pesce': 'fish',
+    'carne|salumi': 'steak',
+    'formaggi|latticini': 'cheese',
+    'verdur|frutta': 'carrot',
+    'panificati': 'bread',
+    'cotti': 'pot',
+  };
+  String? find(Map<String, String> icons, String value) {
+    for (final MapEntry(key: pattern, value: icon) in icons.entries) {
+      if (RegExp(pattern, caseSensitive: false).hasMatch(value)) return icon;
+    }
+    return null;
+  }
+
+  return find(byName, food.isCustom ? food.name : food.id) ?? find(byCategory, food.it.category) ?? 'cloche';
 }
 
 class FoodVisual extends StatelessWidget {
@@ -27,13 +58,7 @@ class FoodVisual extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final icon = Center(
-      child: Text(
-        custom?.icon ?? defaultFoodIcon(food),
-        textScaler: TextScaler.noScaling,
-        style: TextStyle(fontSize: size * 0.7),
-      ),
-    );
+    final icon = Center(child: FoodIcon(foodIconId(custom?.icon) ?? defaultFoodIcon(food), size: size));
     final photo = custom?.photoPath;
     return SizedBox.square(
       dimension: size,

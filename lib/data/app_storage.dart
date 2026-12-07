@@ -11,16 +11,21 @@ class AppData {
   AppData({
     List<ContainerEntry>? containers,
     Map<String, FoodOverride>? overrides,
+    Map<String, Food>? customFoods,
     List<RecentArticle>? recents,
     this.profile = const Profile(),
     this.family,
     this.nextId = 1,
   })  : containers = containers ?? [],
         overrides = overrides ?? {},
+        customFoods = customFoods ?? {},
         recents = recents ?? [];
 
   final List<ContainerEntry> containers;
   final Map<String, FoodOverride> overrides;
+
+  /// Alimenti aggiunti dall'utente, per identificativo.
+  final Map<String, Food> customFoods;
   final List<RecentArticle> recents;
   Profile profile;
   FamilyData? family;
@@ -31,6 +36,7 @@ class AppData {
         'nextId': nextId,
         'containers': containers.map((c) => c.toJson()).toList(),
         'foodOverrides': overrides.map((id, o) => MapEntry(id, o.toJson())),
+        'customFoods': customFoods.map((id, f) => MapEntry(id, f.toJson())),
         'recents': recents.map((r) => r.toJson()).toList(),
         'profile': profile.toJson(),
         if (family != null) 'family': family!.toJson(),
@@ -51,6 +57,8 @@ class AppData {
     return AppData(
       containers: containers,
       overrides: overrides,
+      customFoods: (json['customFoods'] as Map<String, dynamic>? ?? const {})
+          .map((id, f) => MapEntry(id, Food.fromJson(f as Map<String, dynamic>))),
       recents: (json['recents'] as List<dynamic>? ?? const []).map(RecentArticle.tryParse).nonNulls.toList(),
       profile: Profile.fromJson(json['profile'] as Map<String, dynamic>? ?? const {}),
       family: FamilyData.tryParse(json['family']),

@@ -4,17 +4,20 @@ import 'package:flutter/services.dart';
 import '../l10n.dart';
 import '../models/food.dart';
 import '../state/app_scope.dart';
+import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/food_icons.dart';
 import '../widgets/photo_menu.dart';
 import '../widgets/visuals.dart';
 
-const _icons = ['🥩', '🍗', '🥓', '🐟', '🦐', '🥦', '🥕', '🍎', '🍓', '🍞', '🥚', '🧀', '🥛', '🍲', '🍝', '🍚', '🍕', '🥗'];
-
+/// Personalizza un alimento del catalogo, o ne crea uno se [foodId] manca.
+/// Dopo il salvataggio restituisce l'identificativo dell'alimento.
 class FoodEditorScreen extends StatefulWidget {
-  const FoodEditorScreen({super.key, required this.foodId});
+  const FoodEditorScreen({super.key, this.foodId, this.initialName = ''});
 
-  final String foodId;
+  final String? foodId;
+  final String initialName;
 
   @override
   State<FoodEditorScreen> createState() => _FoodEditorScreenState();
@@ -22,28 +25,37 @@ class FoodEditorScreen extends StatefulWidget {
 
 class _FoodEditorScreenState extends State<FoodEditorScreen> {
   late final Map<(StorageMode, bool), TextEditingController> _fields;
+  late final String _id = widget.foodId ?? '$customFoodPrefix${DateTime.now().microsecondsSinceEpoch}';
+  final _name = TextEditingController();
+  String? _group;
   String? _icon;
   String? _photoPath;
   Uint8List? _newPhoto;
   bool _initialized = false;
+  bool _saving = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_initialized) return;
     _initialized = true;
-    final override = AppScope.read(context).overrideOf(widget.foodId);
+    final state = AppScope.read(context);
+    final food = state.catalog.byId(widget.foodId);
+    _name.text = food?.name ?? widget.initialName;
+    _group = food?.group;
+    final override = state.overrideOf(widget.foodId);
     _fields = {
       for (final storage in const [StorageMode.fridge, StorageMode.freezer])
         for (final vacuum in [false, true])
           (storage, vacuum): TextEditingController(text: override?.days(storage, vacuum: vacuum)?.toString() ?? ''),
     };
-    _icon = override?.icon;
+    _icon = foodIconId(override?.icon);
     _photoPath = override?.photoPath;
   }
 
   @override
   void dispose() {
+    _name.dispose();
     for (final c in _fields.values) {
       c.dispose();
     }
@@ -62,31 +74,72 @@ class _FoodEditorScreenState extends State<FoodEditorScreen> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final state = AppScope.read(context);
-    await state.saveOverride(
-      widget.foodId,
-      FoodOverride(
-        fridgeDays: _value(StorageMode.fridge, false),
-        fridgeVacuumDays: _value(StorageMode.fridge, true),
-        freezerDays: _value(StorageMode.freezer, false),
-        freezerVacuumDays: _value(StorageMode.freezer, true),
-        icon: _icon,
-        photoPath: _newPhoto == null && _icon == null ? _photoPath : null,
-      ),
-      photoBytes: _newPhoto,
+    final messenger = ScaffoldMessenger.of(context);
+    final custom = _id.startsWith(customFoodPrefix);
+    if (custom && _name.text.trim().isEmpty) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(tr('Name the food before saving.', 'Dai un nome all\'alimento prima di salvare.'))),
+      );
+      return;
+    }
+    final override = FoodOverride(
+      fridgeDays: _value(StorageMode.fridge, false),
+      fridgeVacuumDays: _value(StorageMode.fridge, true),
+      freezerDays: _value(StorageMode.freezer, false),
+      freezerVacuumDays: _value(StorageMode.freezer, true),
+      icon: _icon,
+      photoPath: _newPhoto == null && _icon == null ? _photoPath : null,
     );
-    if (mounted) Navigator.pop(context);
+    _saving = true;
+    try {
+      if (custom) {
+        await state.saveCustomFood(_draft(state), override, photoBytes: _newPhoto);
+      } else {
+        await state.saveOverride(_id, override, photoBytes: _newPhoto);
+      }
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(tr('Could not save: $error', 'Salvataggio non riuscito: $error'))));
+      return;
+    } finally {
+      _saving = false;
+    }
+    if (mounted) Navigator.pop(context, _id);
+  }
+
+  /// Alimento dell'utente con il nome e la categoria scritti fin qui.
+  Food _draft(AppState state) => Food.custom(
+        id: _id,
+        name: _name.text.trim(),
+        like: state.catalog.foods.where((f) => f.group == _group).firstOrNull,
+      );
+
+  Future<void> _delete() async {
+    final confirmed = await confirm(
+      context,
+      title: tr('Delete this food?', 'Eliminare questo alimento?'),
+      message: tr('Items that use it keep their name and expiry date.',
+          'Gli articoli che lo usano conservano nome e scadenza.'),
+      action: tr('Delete', 'Elimina'),
+    );
+    if (!confirmed || !mounted) return;
+    final navigator = Navigator.of(context);
+    await AppScope.read(context).deleteCustomFood(_id);
+    if (mounted) navigator.pop();
   }
 
   Future<void> _reset() async {
-    await AppScope.read(context).saveOverride(widget.foodId, const FoodOverride());
+    await AppScope.read(context).saveOverride(_id, const FoodOverride());
     if (mounted) Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final food = state.catalog.byId(widget.foodId);
+    final isNew = widget.foodId == null;
+    final saved = state.catalog.byId(widget.foodId);
+    final food = isNew || (saved?.isCustom ?? false) ? _draft(state) : saved;
     if (food == null) return Scaffold(body: Center(child: Text(tr('Food not found.', 'Alimento non trovato.'))));
 
     Widget preview;
@@ -111,9 +164,11 @@ class _FoodEditorScreenState extends State<FoodEditorScreen> {
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         decoration: InputDecoration(
           labelText: vacuum ? tr('Vacuum sealed', 'Sottovuoto') : tr('Normal', 'Normale'),
-          hintText: base?.toString() ?? tr('not suitable', 'non adatto'),
+          hintText: base?.toString() ?? (food.isCustom ? null : tr('not suitable', 'non adatto')),
           suffixText: tr('days', 'giorni'),
-          helperText: base == null
+          helperText: food.isCustom
+              ? null
+              : base == null
               ? tr('Default: not suitable', 'Predefinito: non adatto')
               : tr('Default: $base', 'Predefinito: $base'),
         ),
@@ -121,16 +176,40 @@ class _FoodEditorScreenState extends State<FoodEditorScreen> {
     }
 
     return Scaffold(
-      appBar: sealedAppBar(title: tr('Edit food', 'Modifica alimento')),
-      bottomNavigationBar: BottomAction(label: tr('Save changes', 'Salva modifiche'), onPressed: _save),
+      appBar: sealedAppBar(title: isNew ? tr('New food', 'Nuovo alimento') : tr('Edit food', 'Modifica alimento')),
+      bottomNavigationBar: BottomAction(label: isNew ? tr('Add food', 'Aggiungi alimento') : tr('Save changes', 'Salva modifiche'), onPressed: _save),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
           Center(child: preview),
           const SizedBox(height: 8),
-          Text(food.name,
-              textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, height: 1.2, fontWeight: FontWeight.w600)),
-          Center(child: Text(food.group, style: const TextStyle(color: SealedColors.muted))),
+          if (food.isCustom) ...[
+            const SizedBox(height: 12),
+            SectionLabel(tr('Name', 'Nome')),
+            TextField(
+              controller: _name,
+              textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.done,
+              decoration: InputDecoration(hintText: tr('e.g. Hummus', 'es. Hummus')),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 20),
+            SectionLabel(tr('Category', 'Categoria')),
+            DropdownButtonFormField<String>(
+              initialValue: food.group,
+              isExpanded: true,
+              items: [
+                for (final group in {...state.catalog.groups, tr('Other', 'Altro')})
+                  DropdownMenuItem(value: group, child: Text(group, overflow: TextOverflow.ellipsis)),
+              ],
+              onChanged: (value) => setState(() => _group = value),
+            ),
+          ] else ...[
+            Text(food.name,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 22, height: 1.2, fontWeight: FontWeight.w600)),
+            Center(child: Text(food.group, style: const TextStyle(color: SealedColors.muted))),
+          ],
           if (food.notes != null || food.vacuumNote != null) ...[
             const SizedBox(height: 12),
             Text([food.notes, food.vacuumNote].whereType<String>().join('\n'),
@@ -156,9 +235,10 @@ class _FoodEditorScreenState extends State<FoodEditorScreen> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final icon in _icons)
+              for (final icon in foodIconOrder)
                 ChoiceChip(
-                  label: Text(icon, style: const TextStyle(fontSize: 22)),
+                  label: Semantics(label: foodIcons[icon]!.label, child: FoodIcon(icon, size: 34)),
+                  tooltip: foodIcons[icon]!.label,
                   selected: _icon == icon && _newPhoto == null,
                   showCheckmark: false,
                   onSelected: (_) => setState(() {
@@ -191,7 +271,10 @@ class _FoodEditorScreenState extends State<FoodEditorScreen> {
             ],
           ]),
           const SizedBox(height: 28),
-          TextButton(onPressed: _reset, child: Text(tr('Restore defaults', 'Ripristina valori predefiniti'))),
+          if (!food.isCustom)
+            TextButton(onPressed: _reset, child: Text(tr('Restore defaults', 'Ripristina valori predefiniti')))
+          else if (!isNew)
+            TextButton(onPressed: _delete, child: Text(tr('Delete food', 'Elimina alimento'))),
         ],
       ),
     );

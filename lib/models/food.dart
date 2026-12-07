@@ -66,6 +66,9 @@ class FoodText {
       );
 }
 
+/// Prefisso degli alimenti aggiunti dall'utente.
+const customFoodPrefix = 'custom:';
+
 class Food {
   const Food({required this.id, required this.state, required this.it, required this.en, this.fridge, this.freezer});
 
@@ -77,6 +80,25 @@ class Food {
   /// `null` = alimento non adatto a quella conservazione.
   final ShelfLife? fridge;
   final ShelfLife? freezer;
+
+  /// Alimento aggiunto dall'utente: durate, icona e foto stanno nella sua
+  /// [FoodOverride], come le personalizzazioni del catalogo.
+  factory Food.custom({required String id, required String name, Food? like}) => Food(
+        id: id,
+        state: 'other',
+        it: FoodText(name: name, category: like?.it.category ?? 'Altro'),
+        en: FoodText(name: name, category: like?.en.category ?? 'Other'),
+      );
+
+  bool get isCustom => id.startsWith(customFoodPrefix);
+
+  /// Solo ciò che serve a un alimento aggiunto dall'utente.
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': it.name,
+        'category': it.category,
+        'en': {'name': en.name, 'category': en.category},
+      };
 
   FoodText get _text => appLanguage == AppLanguage.it ? it : en;
 

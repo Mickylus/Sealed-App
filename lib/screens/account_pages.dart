@@ -11,7 +11,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/illustrations.dart';
 import '../widgets/photo_menu.dart';
-import 'container_detail_screen.dart';
+import 'container_editor_screen.dart';
 import 'scanner_screen.dart';
 
 /// Da tenere allineata a `version` in pubspec.yaml (lo verifica un test).
@@ -117,7 +117,7 @@ class RegisteredContainersScreen extends StatelessWidget {
       appBar: sealedAppBar(title: tr('My containers', 'I miei contenitori')),
       bottomNavigationBar: BottomAction(
         label: tr('Add a container', 'Aggiungi un contenitore'),
-        onPressed: () => scanAndRoute(context),
+        onPressed: () => scanAndRoute(context, register: true),
       ),
       body: containers.isEmpty
           ? Center(
@@ -131,13 +131,30 @@ class RegisteredContainersScreen extends StatelessWidget {
               separatorBuilder: (_, _) => const Divider(),
               itemBuilder: (context, index) {
                 final entry = containers[index];
-                return MenuRow(
-                  label: '${entry.containerLabel}\n${entry.isInUse ? state.nameOf(entry) : tr('Free', 'Libero')}',
-                  onTap: entry.isInUse
-                      ? () =>
-                            Navigator.of(context)
-                                .push(MaterialPageRoute(builder: (_) => ContainerDetailScreen(entry: entry)))
-                      : null,
+                final named = entry.containerName?.isNotEmpty ?? false;
+                return ListTile(
+                  tileColor: SealedColors.cream,
+                  contentPadding: const EdgeInsets.fromLTRB(20, 6, 8, 6),
+                  leading: ClipRRect(
+                    borderRadius: BorderRadius.circular(controlRadius),
+                    child: SizedBox.square(
+                      dimension: 52,
+                      child: ContainerThumbnail(
+                        photoPath: entry.containerPhotoPath,
+                        quantity: entry.isInUse ? entry.quantity : 0,
+                      ),
+                    ),
+                  ),
+                  title: Text(entry.containerLabel, style: const TextStyle(fontSize: 17, height: 1.2)),
+                  subtitle: Text(
+                    [
+                      if (named) ?entry.knownSize,
+                      entry.isInUse ? state.nameOf(entry) : tr('Free', 'Libero'),
+                    ].join(' · '),
+                    style: const TextStyle(color: SealedColors.muted),
+                  ),
+                  onTap: () => Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => ContainerEditorScreen(entry: entry))),
                   trailing: IconButton(
                     tooltip: tr('Delete container', 'Elimina contenitore'),
                     icon: const Icon(Icons.delete_outline, color: SealedColors.taupe),
@@ -159,6 +176,8 @@ class RegisteredContainersScreen extends StatelessWidget {
               'Its content will be deleted too: ${state.nameOf(entry)}.',
               'Verrà eliminato anche il suo contenuto: ${state.nameOf(entry)}.',
             )
+          : entry.hasOwnCode
+          ? tr('Its name and photo will be deleted.', 'Nome e foto verranno eliminati.')
           : tr('You can add it again by scanning it.', 'Potrai aggiungerlo di nuovo scansionandolo.'),
       action: tr('Delete', 'Elimina'),
     );

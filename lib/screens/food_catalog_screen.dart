@@ -29,6 +29,11 @@ class _FoodCatalogScreenState extends State<FoodCatalogScreen> {
 
     return Scaffold(
       appBar: sealedAppBar(title: tr('Food catalogue', 'Catalogo alimenti')),
+      bottomNavigationBar: BottomAction(
+        label: tr('New food', 'Nuovo alimento'),
+        onPressed: () => Navigator.of(context)
+            .push(MaterialPageRoute<String>(builder: (_) => FoodEditorScreen(initialName: _query.trim()))),
+      ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [

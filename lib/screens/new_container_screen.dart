@@ -4,6 +4,7 @@ import '../l10n.dart';
 import '../state/app_scope.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/size_picker.dart';
 import 'create_article_screen.dart';
 
 /// Contenitore con codice non presente nel catalogo: chiede la taglia.
@@ -48,14 +49,7 @@ class _NewContainerScreenState extends State<NewContainerScreen> {
             style: const TextStyle(color: SealedColors.muted),
           ),
           const SizedBox(height: 24),
-          Row(
-            children: [
-              for (final (index, size) in ['S', 'M', 'L', 'XL'].indexed) ...[
-                if (index > 0) const SizedBox(width: 10),
-                Expanded(child: _SizeOption(size: size, selected: _size == size, onTap: () => setState(() => _size = size))),
-              ],
-            ],
-          ),
+          SizePicker(selected: _size, onSelected: (size) => setState(() => _size = size)),
           const SizedBox(height: 24),
           Card(
             elevation: 0,
@@ -79,49 +73,3 @@ class _NewContainerScreenState extends State<NewContainerScreen> {
 }
 
 const _bold = TextStyle(fontWeight: FontWeight.w600, fontSize: 16);
-
-class _SizeOption extends StatelessWidget {
-  const _SizeOption({required this.size, required this.selected, required this.onTap});
-
-  final String size;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final box = switch (size) { 'S' => 22.0, 'M' => 30.0, 'L' => 38.0, _ => 46.0 };
-    return Semantics(
-      selected: selected,
-      button: true,
-      label: tr('Size $size', 'Misura $size'),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          height: 100,
-          decoration: BoxDecoration(
-            color: SealedColors.cream,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: selected ? SealedColors.accent : SealedColors.line, width: 2),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: box,
-                height: box * 0.75,
-                decoration: BoxDecoration(
-                  border: Border.all(color: selected ? SealedColors.accent : SealedColors.muted, width: 2),
-                  borderRadius: BorderRadius.circular(5),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(size, style: TextStyle(fontWeight: FontWeight.w600, color: selected ? SealedColors.accent : SealedColors.ink)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}

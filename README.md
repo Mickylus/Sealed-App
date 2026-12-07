@@ -8,7 +8,7 @@ unless you choose to share your containers with your family.
 
 > Sealed is an independent, unofficial project. It is not made, endorsed or supported by ZWILLING.
 > "ZWILLING" and "FRESH & SAVE" are trademarks of their owner and are mentioned here only to say which
-> containers the app can recognise. All graphics in this repository are original.
+> containers the app can recognise. Graphics are original, except for the food icons credited below.
 
 ## Install on iPhone
 
@@ -78,3 +78,6 @@ app with GitHub Actions ([pages.yml](.github/workflows/pages.yml)). In the repos
 [MIT](LICENSE). Bundled third-party files keep their own licences: the Jost font
 ([OFL](assets/fonts/OFL.txt)), the fallback fonts ([notices](web/fallback-fonts/LICENSE.txt)) and
 zxing-wasm ([notices](web/vendor/zxing/LICENSE.txt)).
+
+Fourteen food icons come from [30 Foods Icons](https://dribbble.com/shots/1682997-30-Foods-Icons-Free-Icon-Set) by
+zeuero, offered as a free download, and are not covered by the MIT licence. The other food icons were drawn for Sealed.

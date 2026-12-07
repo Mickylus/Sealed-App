@@ -23,6 +23,9 @@ String quantityLabel(int quantity) => switch (quantity) {
 /// Prefisso dei codici generati per gli articoli senza contenitore scansionato.
 const manualCodePrefix = 'manual:';
 
+/// Prefisso dei codici generati per i contenitori registrati senza QR.
+const ownCodePrefix = 'own:';
+
 /// Un contenitore fisico registrato (era `StoredScan` nella versione web).
 class ContainerEntry {
   const ContainerEntry({
@@ -30,6 +33,8 @@ class ContainerEntry {
     required this.code,
     required this.scannedAt,
     this.size,
+    this.containerName,
+    this.containerPhotoPath,
     this.name,
     this.foodId,
     this.storage = StorageMode.fridge,
@@ -48,6 +53,10 @@ class ContainerEntry {
   final String code;
   final DateTime scannedAt;
   final String? size;
+
+  /// Nome e foto del contenitore: restano quando cambia il contenuto.
+  final String? containerName;
+  final String? containerPhotoPath;
 
   /// Nome dato all'articolo; se manca si usa quello dell'alimento del catalogo.
   final String? name;
@@ -76,6 +85,13 @@ class ContainerEntry {
   /// Articolo aggiunto senza scansionare un contenitore.
   bool get isManual => code.startsWith(manualCodePrefix);
 
+  /// Contenitore registrato senza QR.
+  bool get hasOwnCode => code.startsWith(ownCodePrefix);
+
+  Iterable<String> get photoPaths => [photoPath, containerPhotoPath].nonNulls;
+
+  String? get knownSize => type?.size ?? size;
+
   String get kindLabel {
     final type = this.type;
     if (type != null) return type.kind.label;
@@ -84,16 +100,20 @@ class ContainerEntry {
 
   /// Codice con la taglia davanti, es. "M-0KDV".
   String get sizedCode {
-    final size = type?.size ?? this.size;
+    final size = knownSize;
     return size == null ? shortCode : '$size-$shortCode';
   }
 
-  String get containerLabel => isManual ? kindLabel : '$sizedCode $kindLabel';
+  String get containerLabel {
+    final name = containerName ?? '';
+    if (name.isNotEmpty) return name;
+    return isManual || hasOwnCode ? kindLabel : '$sizedCode $kindLabel';
+  }
 
   String get title {
-    if (isManual) return kindLabel;
+    if (isManual || hasOwnCode) return containerLabel;
     final description = type?.description ?? [kindLabel, ?size].join(' ');
-    return '$description $shortCode';
+    return [?containerName, description, shortCode].join(' ');
   }
 
   /// Svuota il contenitore per un nuovo utilizzo mantenendo identità, foto e taglia.
@@ -102,6 +122,8 @@ class ContainerEntry {
         code: code,
         scannedAt: scannedAt,
         size: size,
+        containerName: containerName,
+        containerPhotoPath: containerPhotoPath,
         photoPath: photoPath,
         description: description,
         vacuum: vacuum,
@@ -110,6 +132,9 @@ class ContainerEntry {
   ContainerEntry copyWith({
     int? id,
     String? size,
+    String? containerName,
+    String? containerPhotoPath,
+    bool clearContainerPhoto = false,
     String? name,
     String? foodId,
     StorageMode? storage,
@@ -128,6 +153,8 @@ class ContainerEntry {
         code: code,
         scannedAt: scannedAt,
         size: size ?? this.size,
+        containerName: containerName ?? this.containerName,
+        containerPhotoPath: clearContainerPhoto ? null : containerPhotoPath ?? this.containerPhotoPath,
         name: name ?? this.name,
         foodId: foodId ?? this.foodId,
         storage: storage ?? this.storage,
@@ -145,6 +172,8 @@ class ContainerEntry {
         'code': code,
         'scannedAt': scannedAt.toUtc().toIso8601String(),
         if (size != null) 'size': size,
+        if (containerName != null && containerName!.isNotEmpty) 'containerName': containerName,
+        if (containerPhotoPath != null) 'containerPhotoPath': containerPhotoPath,
         if (name != null) 'name': name,
         if (foodId != null) 'foodId': foodId,
         'storage': storage.id,
@@ -163,6 +192,8 @@ class ContainerEntry {
         code: json['code'] as String,
         scannedAt: DateTime.tryParse(json['scannedAt'] as String? ?? '')?.toLocal() ?? DateTime.now(),
         size: json['size'] as String?,
+        containerName: json['containerName'] as String?,
+        containerPhotoPath: json['containerPhotoPath'] as String?,
         name: json['name'] as String?,
         foodId: json['foodId'] as String?,
         storage: StorageMode.fromId(json['storage'] as String?),

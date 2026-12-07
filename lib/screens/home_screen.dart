@@ -335,7 +335,7 @@ class _ContainerCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(controlRadius),
                 child: SizedBox.square(
                   dimension: 76,
-                  child: ContainerThumbnail(photoPath: entry.photoPath, quantity: entry.quantity),
+                  child: ContainerThumbnail(photoPath: entry.photoPath ?? entry.containerPhotoPath, quantity: entry.quantity),
                 ),
               ),
               const SizedBox(width: 14),
