@@ -28,7 +28,7 @@ int daysBetween(DateTime from, DateTime to) =>
 DateTime addDays(DateTime date, int days) => DateTime(date.year, date.month, date.day + days);
 
 String _format(String pattern, DateTime date) =>
-    DateFormat(pattern, appLanguage.locale.toString()).format(date);
+    DateFormat(pattern, appLanguage.localeName).format(date);
 
 /// Es. "7 dic 2026".
 String formatMedium(DateTime date) => _format('d MMM yyyy', date);

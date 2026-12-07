@@ -1,7 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/services.dart';
-
 import '../l10n.dart';
 import '../models/food.dart';
 
@@ -40,8 +38,6 @@ class FoodCatalog {
         seedVersion: json['seedVersion'] as String? ?? '',
       );
 
-  static Future<FoodCatalog> load([AssetBundle? bundle]) async {
-    final content = await (bundle ?? rootBundle).loadString('assets/food.seed.json');
-    return FoodCatalog.fromJson(jsonDecode(content) as Map<String, dynamic>);
-  }
+  /// Il file non usa Flutter: l'app lo legge dai suoi asset, `notifier` dal disco.
+  factory FoodCatalog.parse(String content) => FoodCatalog.fromJson(jsonDecode(content) as Map<String, dynamic>);
 }

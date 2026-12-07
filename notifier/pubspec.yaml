@@ -1,0 +1,17 @@
+name: sealed_notifier
+description: "Daily e-mail with the Sealed family containers that expire soon."
+publish_to: 'none'
+version: 1.0.0
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  cryptography: ^2.9.0
+  http: ^1.6.0
+  intl: ^0.20.2
+  mailer: ^6.4.0
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.26.0
