@@ -25,6 +25,8 @@ unless you choose to share your containers with your family.
    view, and mark an item as eaten or thrown away when you are done (with undo).
 5. **Get reminded.** On Android you get a notification a few days before the expiry date and on the day
    itself, at the time you choose. In the web app the list of what is expiring is shown when you open it.
+   With a computer that is always on, such as a Proxmox server, you can also get a daily e-mail:
+   see [notifier](notifier/README.md).
 
 Everything is saved on the device. **Profile → Export data** makes a backup file (photos included) that you
 can import on another phone, Android or iPhone.
@@ -118,6 +120,7 @@ flutter test
 flutter test --platform chrome test/web                  # browser storage (Linux or macOS)
 dart run tool/build_web.dart --base-href /Sealed-App/    # complete web app in build/web
 flutter build apk --release                              # Android APK
+(cd notifier && dart pub get && dart test)               # daily e-mail program
 ```
 
 If you publish your own copy, use your own Firebase Realtime Database with
@@ -140,6 +143,7 @@ app with GitHub Actions ([pages.yml](.github/workflows/pages.yml)). In the repos
 | `lib/screens`, `lib/widgets` | user interface |
 | `lib/l10n.dart` | languages |
 | `web`, `tool` | page, icons, offline use, build script |
+| `notifier` | daily e-mail with the family's expiring food, for a home server |
 
 ## Licence
 

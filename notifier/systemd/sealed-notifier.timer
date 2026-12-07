@@ -1,0 +1,10 @@
+[Unit]
+Description=Sealed: daily e-mail at 8:00
+
+[Timer]
+OnCalendar=*-*-* 08:00:00
+# If the container was off at 8:00, send as soon as it starts.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

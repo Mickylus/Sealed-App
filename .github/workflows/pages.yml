@@ -30,6 +30,13 @@ jobs:
       - name: Test browser storage
         run: flutter test --platform chrome test/web
 
+      - name: Test the e-mail notifier
+        working-directory: notifier
+        run: |
+          dart pub get --enforce-lockfile
+          dart analyze --fatal-infos
+          dart test
+
       - name: Build
         run: dart run tool/build_web.dart --base-href "/${{ github.event.repository.name }}/"
 

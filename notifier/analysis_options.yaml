@@ -1,0 +1,7 @@
+include: package:lints/recommended.yaml
+
+linter:
+  rules:
+    # Il notifier riusa il codice dell'app (../lib), che non è un pacchetto Dart a sé:
+    # dipende da Flutter, mentre il notifier gira con il solo Dart.
+    avoid_relative_lib_imports: false

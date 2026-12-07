@@ -1,0 +1,16 @@
+[Unit]
+Description=Sealed: e-mail with the food that expires soon
+Wants=network-online.target
+After=network-online.target
+# At most 4 attempts in 2 hours when the network or Gmail is not reachable.
+StartLimitIntervalSec=2h
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/sealed-notifier
+Restart=on-failure
+RestartSec=10min
+# Wrong options or configuration: trying again would not help.
+RestartPreventExitStatus=64 78
+NoNewPrivileges=yes

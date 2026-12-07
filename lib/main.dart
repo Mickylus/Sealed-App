@@ -21,7 +21,7 @@ Future<void> main() async {
   });
   await initializeDateFormatting();
   final state = AppState(
-    catalog: await FoodCatalog.load(),
+    catalog: FoodCatalog.parse(await rootBundle.loadString('assets/food.seed.json')),
     storage: createStorage(),
     remote: familyDatabaseUrl.isEmpty ? null : FirebaseRemote(familyDatabaseUrl),
   );
@@ -30,6 +30,10 @@ Future<void> main() async {
   state.familySync.start();
   await startWebApp();
   await ReminderScheduler(state).start();
+}
+
+extension on AppLanguage {
+  Locale get locale => Locale(languageCode, countryCode);
 }
 
 class SealedApp extends StatefulWidget {
