@@ -70,7 +70,7 @@ Map<String, dynamic> container(
 
 void main() {
   final seed = FoodCatalog.parse(File('../assets/food.seed.json').readAsStringSync());
-  const beef = 'manzo-vitello-bistecca-spezzatino'; // frigo 6/15, freezer 180/270
+  const beef = 'manzo-vitello-bistecca-spezzatino'; // frigo 3/6, freezer 180/270
   final now = DateTime(2026, 12, 10, 8);
 
   setUpAll(() => initializeDateFormatting());
@@ -91,8 +91,8 @@ void main() {
         'm:abc': {'name': 'Anna'},
         // Scade il 12/12 per data impostata a mano: tra 2 giorni.
         'c:31ZD': container('31ZD', name: 'Lasagne', expirationDate: DateTime(2026, 12, 12)),
-        // Manzo sottovuoto in frigo dal 25/11: 15 giorni, scade oggi.
-        'c:0KDV': container('0KDV', foodId: beef, storedAt: DateTime(2026, 11, 25)),
+        // Manzo sottovuoto in frigo dal 4/12: 6 giorni, scade oggi.
+        'c:0KDV': container('0KDV', foodId: beef, storedAt: DateTime(2026, 12, 4)),
         // Scaduto ieri.
         'c:23KQ': container('23KQ', name: 'Ragù', expirationDate: DateTime(2026, 12, 9)),
         // Ancora lontano.
