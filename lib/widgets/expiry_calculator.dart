@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n.dart';
+import '../logic/expiry.dart';
 import '../models/food.dart';
 import '../state/app_scope.dart';
 import '../theme.dart';
@@ -33,15 +34,12 @@ class _Calculator extends StatefulWidget {
 }
 
 class _CalculatorState extends State<_Calculator> {
-  // Per la dispensa il catalogo non ha durate: si parte dal frigorifero.
-  late StorageMode _storage = widget.storage.catalogMode == null ? StorageMode.fridge : widget.storage;
+  late StorageMode _storage = widget.storage;
   late String? _foodId = widget.foodId;
 
   bool _suitable(Food food) {
     final override = AppScope.read(context).overrideOf(food.id);
-    return food.shelfLife(_storage) != null ||
-        override?.days(_storage, vacuum: true) != null ||
-        override?.days(_storage, vacuum: false) != null;
+    return [false, true].any((vacuum) => shelfDays(food, _storage, vacuum: vacuum, override: override) != null);
   }
 
   @override
@@ -90,7 +88,6 @@ class _CalculatorState extends State<_Calculator> {
                 SectionLabel(tr('Where do you keep it?', 'Dove lo conservi?')),
                 StorageTiles(
                   selected: _storage,
-                  disabled: const {StorageMode.pantry},
                   onSelected: (value) => setState(() => _storage = value),
                 ),
               ],

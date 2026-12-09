@@ -99,6 +99,65 @@ void main() {
       expect(remainingDays(e, fresh, now: now), isNull);
     });
 
+    group('dispensa e zona a zero gradi', () {
+      const text = FoodText(name: 'Prova', category: 'Altro');
+      Food food({ShelfLife? zero, ShelfLife? pantry}) => Food(
+            id: 'prova',
+            state: 'raw',
+            it: text,
+            en: text,
+            fridge: const ShelfLife(normalDays: 3, vacuumDays: 6),
+            zero: zero,
+            pantry: pantry,
+          );
+
+      test('la zona a zero gradi usa le sue durate o, se mancano, quelle del frigo', () {
+        expect(shelfDays(food(), StorageMode.zero, vacuum: true), 6);
+        expect(usesFridgeTimes(food()), isTrue);
+        final withZero = food(zero: const ShelfLife(normalDays: 5, vacuumDays: 9));
+        expect(shelfDays(withZero, StorageMode.zero, vacuum: false), 5);
+        expect(shelfDays(withZero, StorageMode.zero, vacuum: true), 9);
+        expect(usesFridgeTimes(withZero), isFalse);
+      });
+
+      test('la personalizzazione del frigo vale anche per la zona a zero gradi senza durate proprie', () {
+        expect(shelfDays(food(), StorageMode.zero, vacuum: false, override: const FoodOverride(fridgeDays: 2)), 2);
+        expect(shelfDays(food(), StorageMode.zero, vacuum: false, override: const FoodOverride(zeroDays: 4)), 4);
+        expect(usesFridgeTimes(food(), override: const FoodOverride(zeroDays: 4)), isFalse);
+      });
+
+      test('la dispensa ha durate proprie, senza ripiegare sul frigo', () {
+        expect(shelfDays(food(), StorageMode.pantry, vacuum: false), isNull);
+        final bread = food(pantry: const ShelfLife(normalDays: 2, vacuumDays: 2));
+        expect(shelfDays(bread, StorageMode.pantry, vacuum: true), 2);
+      });
+
+      test('le nuove personalizzazioni si salvano e si rileggono', () {
+        const override = FoodOverride(pantryDays: 7, zeroVacuumDays: 12, icon: 'bread');
+        final json = override.toJson();
+        expect(json, {'pantryDays': 7, 'zeroVacuumDays': 12, 'icon': 'bread'});
+        final read = FoodOverride.fromJson(json);
+        expect(read.days(StorageMode.pantry, vacuum: false), 7);
+        expect(read.days(StorageMode.zero, vacuum: true), 12);
+        expect(read.withPhoto('p.jpg').toJson(), {...json, 'photoPath': 'p.jpg'});
+        expect(const FoodOverride().isEmpty, isTrue);
+      });
+
+      test('il catalogo legge dispensa e zona a zero gradi', () {
+        final parsed = Food.fromJson({
+          'id': 'pane',
+          'name': 'Pane',
+          'shelfLife': {
+            'pantry': {'normalDays': 2, 'vacuumDays': 3},
+            'zero': {'normalDays': 4},
+          },
+        });
+        expect(parsed.pantry?.days(vacuum: true), 3);
+        expect(parsed.zero?.days(vacuum: true), 4);
+        expect(parsed.fridge, isNull);
+      });
+    });
+
     test('livelli', () {
       expect(expiryLevel(-1), ExpiryLevel.expired);
       expect(expiryLevel(0), ExpiryLevel.expiring);

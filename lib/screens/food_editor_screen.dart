@@ -23,6 +23,9 @@ class FoodEditorScreen extends StatefulWidget {
   State<FoodEditorScreen> createState() => _FoodEditorScreenState();
 }
 
+/// Luoghi con durate modificabili, nell'ordine in cui compaiono.
+const _places = [StorageMode.fridge, StorageMode.freezer, StorageMode.zero, StorageMode.pantry];
+
 class _FoodEditorScreenState extends State<FoodEditorScreen> {
   late final Map<(StorageMode, bool), TextEditingController> _fields;
   late final String _id = widget.foodId ?? '$customFoodPrefix${DateTime.now().microsecondsSinceEpoch}';
@@ -45,7 +48,7 @@ class _FoodEditorScreenState extends State<FoodEditorScreen> {
     _group = food?.group;
     final override = state.overrideOf(widget.foodId);
     _fields = {
-      for (final storage in const [StorageMode.fridge, StorageMode.freezer])
+      for (final storage in _places)
         for (final vacuum in [false, true])
           (storage, vacuum): TextEditingController(text: override?.days(storage, vacuum: vacuum)?.toString() ?? ''),
     };
@@ -89,6 +92,10 @@ class _FoodEditorScreenState extends State<FoodEditorScreen> {
       fridgeVacuumDays: _value(StorageMode.fridge, true),
       freezerDays: _value(StorageMode.freezer, false),
       freezerVacuumDays: _value(StorageMode.freezer, true),
+      zeroDays: _value(StorageMode.zero, false),
+      zeroVacuumDays: _value(StorageMode.zero, true),
+      pantryDays: _value(StorageMode.pantry, false),
+      pantryVacuumDays: _value(StorageMode.pantry, true),
       icon: _icon,
       photoPath: _newPhoto == null && _icon == null ? _photoPath : null,
     );
@@ -158,22 +165,36 @@ class _FoodEditorScreenState extends State<FoodEditorScreen> {
 
     Widget field(StorageMode storage, bool vacuum) {
       final base = food.shelfLife(storage)?.days(vacuum: vacuum);
+      // Senza durate proprie la zona a zero gradi usa quelle del frigorifero.
+      final fridgeTimes = storage == StorageMode.zero && base == null && food.shelfLife(storage) == null;
       return TextField(
         controller: _fields[(storage, vacuum)],
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         decoration: InputDecoration(
           labelText: vacuum ? tr('Vacuum sealed', 'Sottovuoto') : tr('Normal', 'Normale'),
-          hintText: base?.toString() ?? (food.isCustom ? null : tr('not suitable', 'non adatto')),
+          hintText: base?.toString() ?? (food.isCustom || fridgeTimes ? null : tr('not suitable', 'non adatto')),
           suffixText: tr('days', 'giorni'),
           helperText: food.isCustom
               ? null
+              : fridgeTimes
+              ? tr('Default: as in the fridge', 'Predefinito: come in frigo')
               : base == null
               ? tr('Default: not suitable', 'Predefinito: non adatto')
               : tr('Default: $base', 'Predefinito: $base'),
         ),
       );
     }
+
+    List<Widget> place(StorageMode storage) => [
+          const SizedBox(height: 20),
+          SectionLabel(storage.label),
+          Row(children: [
+            Expanded(child: field(storage, false)),
+            const SizedBox(width: 12),
+            Expanded(child: field(storage, true)),
+          ]),
+        ];
 
     return Scaffold(
       appBar: sealedAppBar(title: isNew ? tr('New food', 'Nuovo alimento') : tr('Edit food', 'Modifica alimento')),
@@ -215,20 +236,7 @@ class _FoodEditorScreenState extends State<FoodEditorScreen> {
             Text([food.notes, food.vacuumNote].whereType<String>().join('\n'),
                 style: const TextStyle(color: SealedColors.muted, fontStyle: FontStyle.italic)),
           ],
-          const SizedBox(height: 20),
-          SectionLabel(StorageMode.fridge.label),
-          Row(children: [
-            Expanded(child: field(StorageMode.fridge, false)),
-            const SizedBox(width: 12),
-            Expanded(child: field(StorageMode.fridge, true)),
-          ]),
-          const SizedBox(height: 20),
-          SectionLabel(StorageMode.freezer.label),
-          Row(children: [
-            Expanded(child: field(StorageMode.freezer, false)),
-            const SizedBox(width: 12),
-            Expanded(child: field(StorageMode.freezer, true)),
-          ]),
+          for (final storage in _places) ...place(storage),
           const SizedBox(height: 24),
           SectionLabel(tr('Icon', 'Icona')),
           Wrap(
