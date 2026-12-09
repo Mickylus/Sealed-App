@@ -100,7 +100,11 @@ photos included.
 - **Export your data often.** Browser storage can be cleared by the system, and on iPhone deleting the home
   screen icon deletes the data. The backup file is also the way to move between devices.
 - **Check the storage times.** Catalogue times are indicative: adjust them in the food catalogue to match your
-  habits, and always check food before eating it.
+  habits, and always check food before eating it. The catalogue (about 180 foods) gives fridge, freezer,
+  pantry and 0 °C zone times taken from FDA/USDA, Clemson and University of Nebraska charts, the Italian
+  Ministry of Health and Liebherr's storage guide, choosing the more prudent value. Vacuum times are prudent
+  estimates: in the fridge, vacuum sealing extends quality but not safety, so raw fish, leftovers, fresh
+  cheese and raw produce keep the same days as without vacuum.
 - **Set storage place and vacuum correctly.** The estimate depends on where the food is kept and on whether it
   is really vacuum sealed: a container left in the fridge without vacuum lasts much less.
 - **Allow the camera.** If the scanner shows "Camera access denied", allow it in the phone or site settings, or

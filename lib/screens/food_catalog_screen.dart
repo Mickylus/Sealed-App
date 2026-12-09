@@ -82,13 +82,18 @@ class _FoodCatalogScreenState extends State<FoodCatalogScreen> {
 }
 
 String _durations(Food food, FoodOverride? override) {
-  String part(String label, StorageMode storage) {
+  String? part(String label, StorageMode storage, {bool always = false}) {
     final normal = override?.days(storage, vacuum: false) ?? food.shelfLife(storage)?.normalDays;
     final vacuum = override?.days(storage, vacuum: true) ?? food.shelfLife(storage)?.vacuumDays;
-    if (normal == null && vacuum == null) return tr('$label: not suitable', '$label: non adatto');
+    if (normal == null && vacuum == null) return always ? tr('$label: not suitable', '$label: non adatto') : null;
     return tr('$label ${normal ?? '—'} d · sealed ${vacuum ?? '—'} d',
         '$label ${normal ?? '—'} g · sottovuoto ${vacuum ?? '—'} g');
   }
 
-  return '${part(tr('Fridge', 'Frigo'), StorageMode.fridge)}\n${part(StorageMode.freezer.label, StorageMode.freezer)}';
+  return [
+    part(tr('Fridge', 'Frigo'), StorageMode.fridge, always: true),
+    part(StorageMode.freezer.label, StorageMode.freezer, always: true),
+    part(tr('0 °C zone', 'Zona 0 °C'), StorageMode.zero),
+    part(StorageMode.pantry.label, StorageMode.pantry),
+  ].nonNulls.join('\n');
 }

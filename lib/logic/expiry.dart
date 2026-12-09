@@ -7,10 +7,21 @@ enum ExpiryLevel { expired, expiring, ok, unknown }
 
 /// Giorni di conservazione per alimento/stoccaggio/sottovuoto, applicando
 /// le personalizzazioni dell'utente. `null` = non adatto o non configurato.
+///
+/// Senza durate per la zona a zero gradi si usano, per prudenza, quelle del frigorifero.
 int? shelfDays(Food? food, StorageMode storage, {required bool vacuum, FoodOverride? override}) {
   if (food == null) return null;
-  return override?.days(storage, vacuum: vacuum) ?? food.shelfLife(storage)?.days(vacuum: vacuum);
+  int? own(StorageMode place) => override?.days(place, vacuum: vacuum) ?? food.shelfLife(place)?.days(vacuum: vacuum);
+  return own(storage) ?? switch (storage.fallback) {
+    final fallback? => own(fallback),
+    null => null,
+  };
 }
+
+/// La zona a zero gradi usa le durate del frigorifero perché l'alimento non ne ha di proprie.
+bool usesFridgeTimes(Food food, {FoodOverride? override}) =>
+    [false, true].every((vacuum) =>
+        override?.days(StorageMode.zero, vacuum: vacuum) == null && food.shelfLife(StorageMode.zero) == null);
 
 /// Data di scadenza effettiva: quella manuale se presente, altrimenti calcolata.
 DateTime? expirationOf(ContainerEntry entry, Food? food, {FoodOverride? override}) {

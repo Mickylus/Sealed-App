@@ -63,14 +63,14 @@ void main() {
       await state.assignFood(scan!.containerId, 'manzo-vitello-bistecca-spezzatino');
     });
     await tester.pumpAndSettle();
-    expect(find.text('15'), findsOneWidget);
+    expect(find.text('6'), findsOneWidget);
 
     await tester.tap(find.text('Frigorifero · S-31ZD Scatola'));
     await tester.pumpAndSettle();
     expect(find.text('Sottovuoto'), findsOneWidget);
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
-    expect(find.text('6 giorni'), findsOneWidget);
+    expect(find.text('3 giorni'), findsOneWidget);
     expect(state.containers.single.vacuum, isTrue);
 
     // Uscendo senza salvare chiede conferma.
@@ -84,7 +84,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(state.containers.single.vacuum, isFalse);
     expect(find.text('Sealed'), findsOneWidget);
-    expect(find.text('6'), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
   });
 
   testWidgets('crea articolo con nome libero e calcola la scadenza', (tester) async {

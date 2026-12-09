@@ -1,6 +1,6 @@
 import '../l10n.dart';
 
-/// Durata di conservazione per un tipo di stoccaggio (frigo o freezer).
+/// Durata di conservazione in un luogo (frigo, freezer, dispensa o zona a zero gradi).
 class ShelfLife {
   const ShelfLife({required this.normalDays, required this.vacuumDays});
 
@@ -33,13 +33,9 @@ enum StorageMode {
 
   static StorageMode fromId(String? id) => values.firstWhere((s) => s.id == id, orElse: () => fridge);
 
-  /// Durate del catalogo da usare: la zona a zero gradi segue, per prudenza,
-  /// quelle del frigorifero; per la dispensa il catalogo non ha dati.
-  StorageMode? get catalogMode => switch (this) {
-        pantry => null,
-        freezer => freezer,
-        fridge || zero => fridge,
-      };
+  /// Durate da usare quando l'alimento non ne ha di proprie per questo luogo:
+  /// per prudenza la zona a zero gradi segue quelle del frigorifero.
+  StorageMode? get fallback => this == zero ? fridge : null;
 }
 
 /// Testi di un alimento in una lingua.
@@ -70,16 +66,28 @@ class FoodText {
 const customFoodPrefix = 'custom:';
 
 class Food {
-  const Food({required this.id, required this.state, required this.it, required this.en, this.fridge, this.freezer});
+  const Food({
+    required this.id,
+    required this.state,
+    required this.it,
+    required this.en,
+    this.fridge,
+    this.freezer,
+    this.pantry,
+    this.zero,
+  });
 
   final String id;
   final String state;
   final FoodText it;
   final FoodText en;
 
-  /// `null` = alimento non adatto a quella conservazione.
+  /// `null` = alimento non adatto a quella conservazione, o dati mancanti
+  /// (per la zona a zero gradi valgono allora quelli del frigorifero).
   final ShelfLife? fridge;
   final ShelfLife? freezer;
+  final ShelfLife? pantry;
+  final ShelfLife? zero;
 
   /// Alimento aggiunto dall'utente: durate, icona e foto stanno nella sua
   /// [FoodOverride], come le personalizzazioni del catalogo.
@@ -109,10 +117,12 @@ class Food {
   /// Categoria senza il suffisso "(In Frigorifero)" del seed.
   String get group => _text.category.replaceAll(RegExp(r'\s*\(.*\)\s*$'), '');
 
-  ShelfLife? shelfLife(StorageMode storage) => switch (storage.catalogMode) {
+  /// Durate proprie di questo luogo, senza ripiegare su altri: vedi [shelfDays].
+  ShelfLife? shelfLife(StorageMode storage) => switch (storage) {
         StorageMode.fridge => fridge,
         StorageMode.freezer => freezer,
-        _ => null,
+        StorageMode.pantry => pantry,
+        StorageMode.zero => zero,
       };
 
   /// Cerca in entrambe le lingue, qualunque sia quella attiva.
@@ -134,6 +144,8 @@ class Food {
       en: en is Map<String, dynamic> ? FoodText.fromJson(en) : it,
       fridge: parse(shelf['fridge']),
       freezer: parse(shelf['freezer']),
+      pantry: parse(shelf['pantry']),
+      zero: parse(shelf['zero']),
     );
   }
 }
@@ -145,6 +157,10 @@ class FoodOverride {
     this.fridgeVacuumDays,
     this.freezerDays,
     this.freezerVacuumDays,
+    this.pantryDays,
+    this.pantryVacuumDays,
+    this.zeroDays,
+    this.zeroVacuumDays,
     this.icon,
     this.photoPath,
   });
@@ -153,40 +169,61 @@ class FoodOverride {
   final int? fridgeVacuumDays;
   final int? freezerDays;
   final int? freezerVacuumDays;
+  final int? pantryDays;
+  final int? pantryVacuumDays;
+  final int? zeroDays;
+  final int? zeroVacuumDays;
   final String? icon;
   final String? photoPath;
 
-  bool get isEmpty =>
-      fridgeDays == null &&
-      fridgeVacuumDays == null &&
-      freezerDays == null &&
-      freezerVacuumDays == null &&
-      icon == null &&
-      photoPath == null;
+  /// Nomi dei campi nei dati salvati, per luogo e sottovuoto.
+  static const _fields = {
+    (StorageMode.fridge, false): 'fridgeDays',
+    (StorageMode.fridge, true): 'fridgeVacuumDays',
+    (StorageMode.freezer, false): 'freezerDays',
+    (StorageMode.freezer, true): 'freezerVacuumDays',
+    (StorageMode.pantry, false): 'pantryDays',
+    (StorageMode.pantry, true): 'pantryVacuumDays',
+    (StorageMode.zero, false): 'zeroDays',
+    (StorageMode.zero, true): 'zeroVacuumDays',
+  };
 
-  int? days(StorageMode storage, {required bool vacuum}) => switch ((storage.catalogMode, vacuum)) {
+  bool get isEmpty => toJson().isEmpty;
+
+  int? days(StorageMode storage, {required bool vacuum}) => switch ((storage, vacuum)) {
         (StorageMode.fridge, false) => fridgeDays,
         (StorageMode.fridge, true) => fridgeVacuumDays,
         (StorageMode.freezer, false) => freezerDays,
         (StorageMode.freezer, true) => freezerVacuumDays,
-        _ => null,
+        (StorageMode.pantry, false) => pantryDays,
+        (StorageMode.pantry, true) => pantryVacuumDays,
+        (StorageMode.zero, false) => zeroDays,
+        (StorageMode.zero, true) => zeroVacuumDays,
       };
 
+  /// Le stesse durate e icona con un'altra foto.
+  FoodOverride withPhoto(String? path) => FoodOverride.fromJson({...toJson(), 'photoPath': path});
+
   Map<String, dynamic> toJson() => {
-        if (fridgeDays != null) 'fridgeDays': fridgeDays,
-        if (fridgeVacuumDays != null) 'fridgeVacuumDays': fridgeVacuumDays,
-        if (freezerDays != null) 'freezerDays': freezerDays,
-        if (freezerVacuumDays != null) 'freezerVacuumDays': freezerVacuumDays,
+        for (final MapEntry(key: (storage, vacuum), value: name) in _fields.entries)
+          name: ?days(storage, vacuum: vacuum),
         if (icon != null) 'icon': icon,
         if (photoPath != null) 'photoPath': photoPath,
       };
 
-  factory FoodOverride.fromJson(Map<String, dynamic> json) => FoodOverride(
-        fridgeDays: (json['fridgeDays'] as num?)?.toInt(),
-        fridgeVacuumDays: (json['fridgeVacuumDays'] as num?)?.toInt(),
-        freezerDays: (json['freezerDays'] as num?)?.toInt(),
-        freezerVacuumDays: (json['freezerVacuumDays'] as num?)?.toInt(),
-        icon: json['icon'] as String?,
-        photoPath: json['photoPath'] as String?,
-      );
+  factory FoodOverride.fromJson(Map<String, dynamic> json) {
+    int? read(String name) => (json[name] as num?)?.toInt();
+    return FoodOverride(
+      fridgeDays: read('fridgeDays'),
+      fridgeVacuumDays: read('fridgeVacuumDays'),
+      freezerDays: read('freezerDays'),
+      freezerVacuumDays: read('freezerVacuumDays'),
+      pantryDays: read('pantryDays'),
+      pantryVacuumDays: read('pantryVacuumDays'),
+      zeroDays: read('zeroDays'),
+      zeroVacuumDays: read('zeroVacuumDays'),
+      icon: json['icon'] as String?,
+      photoPath: json['photoPath'] as String?,
+    );
+  }
 }

@@ -27,7 +27,7 @@ void main() {
   setUpAll(initializeDateFormatting);
   setUp(() => appLanguage = AppLanguage.it);
   final catalog = loadCatalog();
-  const beef = 'manzo-vitello-bistecca-spezzatino'; // frigo 6/15, freezer 180/270
+  const beef = 'manzo-vitello-bistecca-spezzatino'; // frigo 3/6, freezer 180/270
 
   group('codici contenitore', () {
     test('riconosce il codice nudo e dentro un URL', () {
@@ -78,8 +78,8 @@ void main() {
 
     test('sottovuoto usa vacuumDays, altrimenti normalDays', () {
       final food = catalog.byId(beef);
-      expect(remainingDays(entry(), food, now: now), 25 + 15 - 28);
-      expect(remainingDays(entry(vacuum: false), food, now: now), 25 + 6 - 28);
+      expect(remainingDays(entry(), food, now: now), 25 + 6 - 28);
+      expect(remainingDays(entry(vacuum: false), food, now: now), 25 + 3 - 28);
       expect(remainingDays(entry(storage: StorageMode.freezer), food, now: now), 267);
     });
 
@@ -97,6 +97,65 @@ void main() {
       final fresh = catalog.foods.firstWhere((f) => f.freezer == null);
       final e = ContainerEntry(id: 1, code: 'X', scannedAt: now, foodId: fresh.id, storage: StorageMode.freezer, storedAt: today(now));
       expect(remainingDays(e, fresh, now: now), isNull);
+    });
+
+    group('dispensa e zona a zero gradi', () {
+      const text = FoodText(name: 'Prova', category: 'Altro');
+      Food food({ShelfLife? zero, ShelfLife? pantry}) => Food(
+            id: 'prova',
+            state: 'raw',
+            it: text,
+            en: text,
+            fridge: const ShelfLife(normalDays: 3, vacuumDays: 6),
+            zero: zero,
+            pantry: pantry,
+          );
+
+      test('la zona a zero gradi usa le sue durate o, se mancano, quelle del frigo', () {
+        expect(shelfDays(food(), StorageMode.zero, vacuum: true), 6);
+        expect(usesFridgeTimes(food()), isTrue);
+        final withZero = food(zero: const ShelfLife(normalDays: 5, vacuumDays: 9));
+        expect(shelfDays(withZero, StorageMode.zero, vacuum: false), 5);
+        expect(shelfDays(withZero, StorageMode.zero, vacuum: true), 9);
+        expect(usesFridgeTimes(withZero), isFalse);
+      });
+
+      test('la personalizzazione del frigo vale anche per la zona a zero gradi senza durate proprie', () {
+        expect(shelfDays(food(), StorageMode.zero, vacuum: false, override: const FoodOverride(fridgeDays: 2)), 2);
+        expect(shelfDays(food(), StorageMode.zero, vacuum: false, override: const FoodOverride(zeroDays: 4)), 4);
+        expect(usesFridgeTimes(food(), override: const FoodOverride(zeroDays: 4)), isFalse);
+      });
+
+      test('la dispensa ha durate proprie, senza ripiegare sul frigo', () {
+        expect(shelfDays(food(), StorageMode.pantry, vacuum: false), isNull);
+        final bread = food(pantry: const ShelfLife(normalDays: 2, vacuumDays: 2));
+        expect(shelfDays(bread, StorageMode.pantry, vacuum: true), 2);
+      });
+
+      test('le nuove personalizzazioni si salvano e si rileggono', () {
+        const override = FoodOverride(pantryDays: 7, zeroVacuumDays: 12, icon: 'bread');
+        final json = override.toJson();
+        expect(json, {'pantryDays': 7, 'zeroVacuumDays': 12, 'icon': 'bread'});
+        final read = FoodOverride.fromJson(json);
+        expect(read.days(StorageMode.pantry, vacuum: false), 7);
+        expect(read.days(StorageMode.zero, vacuum: true), 12);
+        expect(read.withPhoto('p.jpg').toJson(), {...json, 'photoPath': 'p.jpg'});
+        expect(const FoodOverride().isEmpty, isTrue);
+      });
+
+      test('il catalogo legge dispensa e zona a zero gradi', () {
+        final parsed = Food.fromJson({
+          'id': 'pane',
+          'name': 'Pane',
+          'shelfLife': {
+            'pantry': {'normalDays': 2, 'vacuumDays': 3},
+            'zero': {'normalDays': 4},
+          },
+        });
+        expect(parsed.pantry?.days(vacuum: true), 3);
+        expect(parsed.zero?.days(vacuum: true), 4);
+        expect(parsed.fridge, isNull);
+      });
     });
 
     test('livelli', () {
@@ -270,7 +329,7 @@ void main() {
     });
 
     test('la zona a zero gradi usa le durate del frigo, la dispensa nessuna', () {
-      final food = catalog.byId(beef)!;
+      final food = catalog.byId('pesce-cotto')!;
       expect(shelfDays(food, StorageMode.zero, vacuum: true), shelfDays(food, StorageMode.fridge, vacuum: true));
       expect(shelfDays(food, StorageMode.pantry, vacuum: true), isNull);
     });
@@ -403,8 +462,14 @@ void main() {
   });
 
   test('il catalogo del seed si carica completo', () {
-    expect(catalog.foods, hasLength(27));
-    expect(catalog.foods.every((f) => f.fridge != null || f.freezer != null), isTrue);
+    expect(catalog.foods.length, greaterThanOrEqualTo(150));
+    expect(catalog.foods.every((f) => StorageMode.values.any((s) => f.shelfLife(s) != null)), isTrue);
+    for (final food in catalog.foods) {
+      for (final storage in StorageMode.values) {
+        final life = food.shelfLife(storage);
+        if (life != null) expect(life.vacuumDays, greaterThanOrEqualTo(life.normalDays), reason: food.id);
+      }
+    }
     expect(catalog.foods.where((f) => f.matches('macinato')), isNotEmpty);
   });
 }

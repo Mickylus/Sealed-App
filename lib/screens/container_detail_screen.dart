@@ -289,7 +289,7 @@ class _ContainerDetailScreenState extends State<ContainerDetailScreen> {
               'In congelatore i giorni indicano la qualità, non la sicurezza.',
             ),
           ),
-        if (food != null && _draft.storage == StorageMode.zero)
+        if (food != null && _draft.storage == StorageMode.zero && usesFridgeTimes(food, override: AppScope.read(context).overrideOf(food.id)))
           _Notice(
             tr(
               'To be on the safe side, the zero-degree zone uses the fridge times.',

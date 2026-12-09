@@ -306,11 +306,10 @@ class AppState extends ChangeNotifier {
   bool _keepsIn(Food food, StorageMode storage) => [true, false]
       .any((vacuum) => shelfDays(food, storage, vacuum: vacuum, override: overrideOf(food.id)) != null);
 
-  /// Il frigorifero, a meno che l'alimento abbia durate solo per il congelatore.
+  /// Il primo luogo adatto all'alimento fra frigorifero, congelatore e dispensa.
   StorageMode defaultStorage(Food food) =>
-      !_keepsIn(food, StorageMode.fridge) && _keepsIn(food, StorageMode.freezer)
-          ? StorageMode.freezer
-          : StorageMode.fridge;
+      const [StorageMode.fridge, StorageMode.freezer, StorageMode.pantry].where((s) => _keepsIn(food, s)).firstOrNull ??
+      StorageMode.fridge;
 
   Future<void> assignFood(int id, String foodId) => update(id, (c) {
         final food = catalog.byId(foodId);
@@ -365,14 +364,7 @@ class AppState extends ChangeNotifier {
     var next = override;
     if (photoBytes != null) {
       final path = await _storage.storePhoto(photoBytes);
-      next = FoodOverride(
-        fridgeDays: override.fridgeDays,
-        fridgeVacuumDays: override.fridgeVacuumDays,
-        freezerDays: override.freezerDays,
-        freezerVacuumDays: override.freezerVacuumDays,
-        icon: override.icon,
-        photoPath: path,
-      );
+      next = override.withPhoto(path);
     }
     if (next.isEmpty) {
       _data.overrides.remove(foodId);
@@ -723,14 +715,7 @@ class AppState extends ChangeNotifier {
         var override = FoodOverride.fromJson({...value, 'photoPath': null});
         final photo = await extractPhoto(value['photo']);
         if (photo != null) {
-          override = FoodOverride(
-            fridgeDays: override.fridgeDays,
-            fridgeVacuumDays: override.fridgeVacuumDays,
-            freezerDays: override.freezerDays,
-            freezerVacuumDays: override.freezerVacuumDays,
-            icon: override.icon,
-            photoPath: photo,
-          );
+          override = override.withPhoto(photo);
         }
         _data.overrides[key] = override;
       }
