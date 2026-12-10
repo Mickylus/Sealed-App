@@ -38,6 +38,29 @@ enum StorageMode {
   StorageMode? get fallback => this == zero ? fridge : null;
 }
 
+/// Testo in minuscolo, senza accenti né spazi superflui, per confrontare le ricerche.
+String searchKey(String text) {
+  const accents = {
+    'à': 'a', 'á': 'a', 'â': 'a', 'ä': 'a', 'è': 'e', 'é': 'e', 'ê': 'e', 'ë': 'e', 'ì': 'i', 'í': 'i', //
+    'î': 'i', 'ï': 'i', 'ò': 'o', 'ó': 'o', 'ô': 'o', 'ö': 'o', 'ù': 'u', 'ú': 'u', 'û': 'u', 'ü': 'u',
+  };
+  final lower = text.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+  return lower.split('').map((c) => accents[c] ?? c).join();
+}
+
+/// Vero se [text] contiene [query] (già passata per [searchKey]), o una parola
+/// di [text] inizia con la sua radice: "piadina" trova "piadine", "zucchina"
+/// trova "zucchine". La radice si usa solo da cinque lettere in su, per non
+/// trovare "melanzane" cercando "mela".
+bool textMatches(String text, String query) {
+  if (query.isEmpty) return true;
+  final key = searchKey(text);
+  if (key.contains(query)) return true;
+  if (query.length < 5 || !'aeiou'.contains(query[query.length - 1])) return false;
+  final stem = query.substring(0, query.length - 1);
+  return key.startsWith(stem) || key.contains(' $stem') || key.contains('($stem');
+}
+
 /// Testi di un alimento in una lingua.
 class FoodText {
   const FoodText({required this.name, required this.category, this.aliases = const [], this.notes, this.vacuumNote});
@@ -48,10 +71,9 @@ class FoodText {
   final String? notes;
   final String? vacuumNote;
 
+  /// [query] va già passato per [searchKey].
   bool matches(String query) =>
-      name.toLowerCase().contains(query) ||
-      category.toLowerCase().contains(query) ||
-      aliases.any((alias) => alias.toLowerCase().contains(query));
+      textMatches(name, query) || textMatches(category, query) || aliases.any((alias) => textMatches(alias, query));
 
   factory FoodText.fromJson(Map<String, dynamic> json) => FoodText(
         name: json['name'] as String,
@@ -127,7 +149,7 @@ class Food {
 
   /// Cerca in entrambe le lingue, qualunque sia quella attiva.
   bool matches(String query) {
-    final q = query.trim().toLowerCase();
+    final q = searchKey(query);
     return q.isEmpty || it.matches(q) || en.matches(q);
   }
 

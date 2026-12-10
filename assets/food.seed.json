@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "seedVersion": "2026-12-09.1",
+  "seedVersion": "2026-12-10.1",
   "language": "it",
   "units": "giorni di calendario",
   "conventions": {
@@ -696,14 +696,19 @@
     },
     {
       "id": "salumi-pezzo-intero",
-      "name": "Salumi in pezzo intero (es. prosciutto, salame)",
+      "name": "Salumi in pezzo intero (es. prosciutto, speck, salame)",
       "category": "Salumi",
       "state": "other",
       "aliases": [
         "prosciutto",
         "salame",
         "intero",
-        "pezzo"
+        "pezzo",
+        "speck",
+        "coppa",
+        "culatello",
+        "lonza stagionata",
+        "nduja"
       ],
       "shelfLife": {
         "fridge": {
@@ -723,12 +728,16 @@
       "origin": "research",
       "userModified": false,
       "en": {
-        "name": "Whole cured meats (e.g. ham, salami)",
+        "name": "Whole cured meats (e.g. ham, speck, salami)",
         "category": "Cured and deli meats",
         "aliases": [
           "ham",
           "salami",
-          "whole"
+          "whole",
+          "speck",
+          "coppa",
+          "culatello",
+          "nduja"
         ],
         "notes": null,
         "vacuumNote": "Vacuum time is a prudent estimate (no specific source)."
@@ -742,7 +751,11 @@
       "aliases": [
         "affettati",
         "prosciutto cotto",
-        "prosciutto crudo"
+        "prosciutto crudo",
+        "speck",
+        "coppa",
+        "culatello",
+        "salame affettato"
       ],
       "shelfLife": {
         "fridge": {
@@ -767,7 +780,10 @@
         "aliases": [
           "cold cuts",
           "sliced ham",
-          "prosciutto"
+          "prosciutto",
+          "speck",
+          "coppa",
+          "sliced salami"
         ],
         "notes": "Unpackaged sliced meats: 3 days.",
         "vacuumNote": "Vacuum time is a prudent estimate (no specific source)."
@@ -782,7 +798,8 @@
         "prosciutto cotto",
         "mortadella affettata",
         "arrosto di tacchino affettato",
-        "fesa"
+        "fesa",
+        "porchetta"
       ],
       "shelfLife": {
         "fridge": {
@@ -807,7 +824,8 @@
         "aliases": [
           "cooked ham",
           "mortadella",
-          "turkey breast slices"
+          "turkey breast slices",
+          "porchetta"
         ],
         "notes": "Listeria risk: eat within 3 days of opening.",
         "vacuumNote": "Vacuum sealing in the fridge improves quality but does not extend safety: same days as normal storage."
@@ -3993,7 +4011,11 @@
       "state": "other",
       "aliases": [
         "pane",
-        "panini"
+        "panini",
+        "rosetta",
+        "michetta",
+        "baguette",
+        "ciabatta"
       ],
       "shelfLife": {
         "fridge": null,
@@ -4018,7 +4040,9 @@
         "category": "Bread and baked goods",
         "aliases": [
           "bread",
-          "rolls"
+          "rolls",
+          "baguette",
+          "ciabatta"
         ],
         "notes": "The fridge makes it stale: better the pantry, or the freezer in slices.",
         "vacuumNote": null
@@ -4033,7 +4057,11 @@
         "pancarré",
         "pan bauletto",
         "piadine",
-        "tortillas"
+        "tortillas",
+        "piadina",
+        "crescia",
+        "tigelle",
+        "wrap"
       ],
       "shelfLife": {
         "fridge": null,
@@ -4059,7 +4087,9 @@
         "aliases": [
           "sandwich bread",
           "piadina",
-          "tortillas"
+          "tortillas",
+          "piadine",
+          "wrap"
         ],
         "notes": null,
         "vacuumNote": null

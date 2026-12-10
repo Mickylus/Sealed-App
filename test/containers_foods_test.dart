@@ -119,6 +119,33 @@ void main() {
     expect(other.overrideOf(hummus().id)!.fridgeVacuumDays, 8);
   });
 
+  group('ricerca nel catalogo', () {
+    List<String> ids(String query) => [for (final f in catalog.foods.where((f) => f.matches(query))) f.id];
+
+    test('trova singolari, plurali e parole senza accento', () {
+      expect(ids('speck'), containsAll(['salumi-pezzo-intero', 'salumi-affettati']));
+      expect(ids('piadina'), contains('pane-confezionato'));
+      expect(ids('Piadine'), contains('pane-confezionato'));
+      expect(ids('zucchina'), contains('zucchine'));
+      expect(ids('baccala'), contains('baccala-ammollo'));
+      expect(ids('WURSTEL'), contains('wurstel'));
+      // La radice vale solo per le parole lunghe.
+      expect(ids('ali'), isNot(contains('alici')));
+    });
+
+    test('propone la categoria e gli alimenti simili dal nome', () {
+      expect(catalog.groupFor('Speck'), 'Salumi');
+      expect(catalog.groupFor('speck affumicato'), 'Salumi');
+      expect(catalog.groupFor('Piadina romagnola'), 'Pane e prodotti da forno');
+      expect(catalog.groupFor('xyz'), isNull);
+      expect(catalog.similarTo('p'), isEmpty);
+      expect(catalog.similarTo('speck').first.id, 'salumi-pezzo-intero');
+      // Chi ha un sinonimo uguale a quello scritto viene prima di chi lo contiene.
+      expect(catalog.similarTo('pancetta').first.id, 'pancetta-guanciale');
+      expect(catalog.similarTo('piadina romagnola').first.id, 'pane-confezionato');
+    });
+  });
+
   test('icone: tracciati validi dentro il riquadro, predefinite ed emoji precedenti', () {
     expect(foodIconOrder.toSet(), foodIcons.keys.toSet());
     for (final MapEntry(key: id, value: icon) in foodIcons.entries) {
