@@ -31,8 +31,16 @@ class _FoodCatalogScreenState extends State<FoodCatalogScreen> {
       appBar: sealedAppBar(title: tr('Food catalogue', 'Catalogo alimenti')),
       bottomNavigationBar: BottomAction(
         label: tr('New food', 'Nuovo alimento'),
-        onPressed: () => Navigator.of(context)
-            .push(MaterialPageRoute<String>(builder: (_) => FoodEditorScreen(initialName: _query.trim()))),
+        onPressed: () async {
+          final navigator = Navigator.of(context);
+          final catalog = AppScope.read(context).catalog;
+          final id = await navigator
+              .push(MaterialPageRoute<String>(builder: (_) => FoodEditorScreen(initialName: _query.trim())));
+          // Scelto un alimento che c'era già: si apre quello.
+          if (catalog.byId(id) != null && mounted) {
+            await navigator.push(MaterialPageRoute(builder: (_) => FoodEditorScreen(foodId: id)));
+          }
+        },
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),

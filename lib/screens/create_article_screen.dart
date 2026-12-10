@@ -60,7 +60,9 @@ class _CreateArticleScreenState extends State<CreateArticleScreen> {
     // Senza ricerca bastano i recenti; il catalogo completo serve solo la prima volta.
     final foods = query.length < 2 && state.recents.isNotEmpty
         ? const <Food>[]
-        : state.catalog.foods.where((f) => f.matches(query)).toList();
+        : query.isEmpty
+        ? state.catalog.foods
+        : state.catalog.similarTo(query);
 
     return Scaffold(
       backgroundColor: SealedColors.cream,

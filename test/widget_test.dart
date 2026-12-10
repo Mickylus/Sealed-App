@@ -118,6 +118,20 @@ void main() {
     expect(find.text('Grana'), findsOneWidget);
   });
 
+  testWidgets('mentre scrivi propone l\'alimento del catalogo', (tester) async {
+    final state = await start(tester);
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+    navigator.push(MaterialPageRoute<void>(builder: (_) => CreateArticleScreen(container: state.manualDraft())));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Speck affumicato');
+    await tester.pumpAndSettle();
+    final speck = find.text('Salumi in pezzo intero (es. prosciutto, speck, salame)');
+    expect(speck, findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Piadina');
+    await tester.pumpAndSettle();
+    expect(find.text('Pane in cassetta e pane confezionato'), findsOneWidget);
+  });
+
   testWidgets('account: tutte le pagine si aprono, anche su uno schermo piccolo', (tester) async {
     await start(tester, size: const Size(880, 1540));
     await tester.tap(find.text('Profilo'));

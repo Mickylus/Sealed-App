@@ -31,6 +31,10 @@ class _FoodEditorScreenState extends State<FoodEditorScreen> {
   late final String _id = widget.foodId ?? '$customFoodPrefix${DateTime.now().microsecondsSinceEpoch}';
   final _name = TextEditingController();
   String? _group;
+
+  /// Diventa vero quando l'utente sceglie la categoria: da lì non la si
+  /// ricava più dal nome.
+  bool _groupChosen = false;
   String? _icon;
   String? _photoPath;
   Uint8List? _newPhoto;
@@ -45,7 +49,8 @@ class _FoodEditorScreenState extends State<FoodEditorScreen> {
     final state = AppScope.read(context);
     final food = state.catalog.byId(widget.foodId);
     _name.text = food?.name ?? widget.initialName;
-    _group = food?.group;
+    _group = food?.group ?? state.catalog.groupFor(_name.text);
+    _groupChosen = food != null;
     final override = state.overrideOf(widget.foodId);
     _fields = {
       for (final storage in _places)
@@ -147,6 +152,7 @@ class _FoodEditorScreenState extends State<FoodEditorScreen> {
     final isNew = widget.foodId == null;
     final saved = state.catalog.byId(widget.foodId);
     final food = isNew || (saved?.isCustom ?? false) ? _draft(state) : saved;
+    final similar = isNew ? state.catalog.similarTo(_name.text).take(3).toList() : const <Food>[];
     if (food == null) return Scaffold(body: Center(child: Text(tr('Food not found.', 'Alimento non trovato.'))));
 
     Widget preview;
@@ -212,18 +218,51 @@ class _FoodEditorScreenState extends State<FoodEditorScreen> {
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,
               decoration: InputDecoration(hintText: tr('e.g. Hummus', 'es. Hummus')),
-              onChanged: (_) => setState(() {}),
+              onChanged: (value) => setState(() {
+                if (!_groupChosen) _group = state.catalog.groupFor(value);
+              }),
             ),
+            if (isNew && similar.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              SectionLabel(tr('Already in the catalogue', 'Già nel catalogo')),
+              Text(
+                tr('Pick one to use its storage times straight away.',
+                    'Scegline uno per usare subito le sue durate.'),
+                style: const TextStyle(color: SealedColors.muted),
+              ),
+              const SizedBox(height: 8),
+              for (final match in similar)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: FoodVisual(food: match, custom: state.overrideOf(match.id), size: 40),
+                  title: Text(match.name),
+                  subtitle: Text(match.group, style: const TextStyle(color: SealedColors.muted)),
+                  trailing: const Icon(Icons.chevron_right, color: SealedColors.taupe),
+                  onTap: () => Navigator.pop(context, match.id),
+                ),
+            ],
             const SizedBox(height: 20),
             SectionLabel(tr('Category', 'Categoria')),
             DropdownButtonFormField<String>(
+              // La chiave ricrea il campo quando la categoria proposta cambia.
+              key: ValueKey(food.group),
               initialValue: food.group,
               isExpanded: true,
               items: [
                 for (final group in {...state.catalog.groups, tr('Other', 'Altro')})
                   DropdownMenuItem(value: group, child: Text(group, overflow: TextOverflow.ellipsis)),
               ],
-              onChanged: (value) => setState(() => _group = value),
+              onChanged: (value) => setState(() {
+                _group = value;
+                _groupChosen = true;
+              }),
+              decoration: InputDecoration(
+                helperText: _groupChosen || _group == null
+                    ? null
+                    : tr('Suggested from the name. It only sorts the food in the catalogue.',
+                        'Proposta in base al nome. Serve solo a ordinare il catalogo.'),
+                helperMaxLines: 2,
+              ),
             ),
           ] else ...[
             Text(food.name,
