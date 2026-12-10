@@ -124,8 +124,8 @@ void main() {
 
     test('trova singolari, plurali e parole senza accento', () {
       expect(ids('speck'), containsAll(['salumi-pezzo-intero', 'salumi-affettati']));
-      expect(ids('piadina'), contains('pane-confezionato'));
-      expect(ids('Piadine'), contains('pane-confezionato'));
+      expect(ids('piadina'), contains('piadine-tortillas'));
+      expect(ids('PIADINE'), contains('piadine-tortillas'));
       expect(ids('zucchina'), contains('zucchine'));
       expect(ids('baccala'), contains('baccala-ammollo'));
       expect(ids('WURSTEL'), contains('wurstel'));
@@ -142,7 +142,7 @@ void main() {
       expect(catalog.similarTo('speck').first.id, 'salumi-pezzo-intero');
       // Chi ha un sinonimo uguale a quello scritto viene prima di chi lo contiene.
       expect(catalog.similarTo('pancetta').first.id, 'pancetta-guanciale');
-      expect(catalog.similarTo('piadina romagnola').first.id, 'pane-confezionato');
+      expect(catalog.similarTo('piadina romagnola').first.id, 'piadine-tortillas');
     });
   });
 

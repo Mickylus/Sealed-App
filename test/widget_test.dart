@@ -129,7 +129,7 @@ void main() {
     expect(speck, findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Piadina');
     await tester.pumpAndSettle();
-    expect(find.text('Pane in cassetta e pane confezionato'), findsOneWidget);
+    expect(find.text('Piadine, tortillas e wrap'), findsOneWidget);
   });
 
   testWidgets('account: tutte le pagine si aprono, anche su uno schermo piccolo', (tester) async {

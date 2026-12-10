@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "seedVersion": "2026-12-10.1",
+  "seedVersion": "2026-12-10.2",
   "language": "it",
   "units": "giorni di calendario",
   "conventions": {
@@ -4055,13 +4055,7 @@
       "state": "other",
       "aliases": [
         "pancarré",
-        "pan bauletto",
-        "piadine",
-        "tortillas",
-        "piadina",
-        "crescia",
-        "tigelle",
-        "wrap"
+        "pan bauletto"
       ],
       "shelfLife": {
         "fridge": null,
@@ -4085,14 +4079,59 @@
         "name": "Packaged sliced bread",
         "category": "Bread and baked goods",
         "aliases": [
-          "sandwich bread",
-          "piadina",
-          "tortillas",
-          "piadine",
-          "wrap"
+          "sandwich bread"
         ],
         "notes": null,
         "vacuumNote": null
+      }
+    },
+    {
+      "id": "piadine-tortillas",
+      "name": "Piadine, tortillas e wrap",
+      "category": "Pane e prodotti da forno",
+      "state": "cooked",
+      "aliases": [
+        "piadina",
+        "piadine",
+        "piadina romagnola",
+        "crescia",
+        "cassone",
+        "tigelle",
+        "tortillas",
+        "wrap"
+      ],
+      "shelfLife": {
+        "fridge": {
+          "normalDays": 3,
+          "vacuumDays": 3
+        },
+        "freezer": {
+          "normalDays": 90,
+          "vacuumDays": 135
+        },
+        "pantry": {
+          "normalDays": 1,
+          "vacuumDays": 1
+        }
+      },
+      "vacuumNote": "In frigo e in dispensa il sottovuoto non allunga la durata indicata; in freezer è una stima prudente.",
+      "vacuumEstimated": true,
+      "notes": "Confezionate e chiuse vale la data in etichetta. Aperte o fresche di piadineria: in frigo ben chiuse; per congelarle separale con carta forno.",
+      "source": "IT; UNL; VAC",
+      "verified": true,
+      "origin": "research",
+      "userModified": false,
+      "en": {
+        "name": "Piadina, tortillas and wraps",
+        "category": "Bread and baked goods",
+        "aliases": [
+          "piadina",
+          "flatbread",
+          "tortillas",
+          "wraps"
+        ],
+        "notes": "Sealed packs: follow the date on the label. Opened or freshly made: in the fridge, well wrapped; to freeze them, separate them with baking paper.",
+        "vacuumNote": "Vacuum sealing does not extend the fridge or pantry time; the freezer time is a prudent estimate."
       }
     },
     {
